@@ -88,7 +88,10 @@ async function enriquecer(r: any, ml: any) {
   // 1) Magazord: código do pedido no ML, situação e chave da NF
   if (r.pedido_web && (!r.chave || !r.ml_order)) {
     try {
-      const d = await mzGet(`/v2/site/pedido/${encodeURIComponent(r.pedido_web)}`);
+      // a AdSomos guarda o Pedido WEB como número (sem os zeros); na Magazord o código tem 13 dígitos (0012611943567)
+      const pw = String(r.pedido_web);
+      let d = await mzGet(`/v2/site/pedido/${encodeURIComponent(pw.padStart(13, "0"))}`);
+      if (d.status === 404 && pw.length !== 13) d = await mzGet(`/v2/site/pedido/${encodeURIComponent(pw)}`);
       const det = d.body?.data ?? d.body;
       if (d.status >= 400 || !det || typeof det !== "object") erros.push(`Magazord respondeu ${d.status}`);
       else {
