@@ -687,7 +687,7 @@ Deno.serve(async (req) => {
         must(gestor && !me.qrEnvio, "Só o gestor gerencia usuários.");
         const login = String(b.login || "").trim().toLowerCase();
         must(/^[a-z0-9._-]{2,30}$/.test(login), "Login inválido: use letras minúsculas, números, ponto ou traço.", 400);
-        must(["gestor", "expedicao"].includes(b.role), "Perfil inválido.", 400);
+        must(["gestor", "expedicao", "financeiro"].includes(b.role), "Perfil inválido.", 400);
         const ex = await q(db.from("full_users").select("login").eq("login", login).maybeSingle());
         if (b.pin !== undefined && b.pin !== "") must(/^\d{4}$/.test(String(b.pin)), "O PIN precisa ter 4 números.", 400);
         if (!ex) {

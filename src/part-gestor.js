@@ -1,14 +1,14 @@
 /* ===== GESTOR ===== */
-const TABS=[["envios","Envios"],["estoque","Estoque Full"],["devolucoes","Devoluções"],["ads","Ads"],["vinculos","Vínculos"],["usuarios","Usuários"]];
+const TABS=[["envios","Envios"],["estoque","Estoque Full"],["devolucoes","Devoluções"],["ads","Ads"],["faturamento","Faturamento"],["vinculos","Vínculos"],["usuarios","Usuários"]];
 function allAnuncios(){ return [...new Map(DB.envios.flatMap(e=>e.anuncios).map(a=>[a.inv,a])).values()]; }
 function renderGestor(){
   const pend=allAnuncios().filter(a=>!V(a.inv).cod).length;
   $("#app").innerHTML=`<div class="ad"><nav aria-label="Seções">
     <div style="padding:0 8px;display:flex;flex-direction:column;gap:8px"><img src="${LOGO.escuro}" alt="Serena Puxadores" style="width:150px;height:auto;display:block"><small style="font-family:var(--display);font-weight:700;letter-spacing:.2em;text-transform:uppercase;font-size:10px;color:var(--gold)">Gestão Envios Full</small></div>
-    <div style="display:flex;flex-direction:column;gap:4px">${TABS.map(([k,l])=>{ const b=k==="vinculos"?pend:k==="envios"?DB.envios.filter(e=>e.status==="rascunho").length:0;
+    <div style="display:flex;flex-direction:column;gap:4px">${(ROLE()==="financeiro"?TABS.filter(t=>t[0]==="faturamento"):TABS).map(([k,l])=>{ const b=k==="vinculos"?pend:k==="envios"?DB.envios.filter(e=>e.status==="rascunho").length:k==="faturamento"?(DB.fat||[]).filter(r=>fatGrupo(r)==="ok").length:0;
       return `<button class="navb" data-act="tab" data-t="${k}" aria-current="${DB.tab===k?"page":"false"}"><span>${l}</span>${b?`<span class="badge">${b}</span>`:""}</button>`; }).join("")}</div>
-    <div class="navfoot"><button class="navlink" data-act="to-exp">Abrir app da expedição</button><button class="navlink" data-act="logout">Sair</button></div>
-  </nav><main>${DB.tab==="vinculos"?gVinc():DB.tab==="usuarios"?gUsers():DB.tab==="estoque"?gEstoque():DB.tab==="devolucoes"?gDevol():DB.tab==="ads"?gAds():gEnvios()}</main></div>`;
+    <div class="navfoot">${ROLE()==="financeiro"?"":`<button class="navlink" data-act="to-exp">Abrir app da expedição</button>`}<button class="navlink" data-act="logout">Sair</button></div>
+  </nav><main>${DB.tab==="vinculos"?gVinc():DB.tab==="usuarios"?gUsers():DB.tab==="estoque"?gEstoque():DB.tab==="devolucoes"?gDevol():DB.tab==="ads"?gAds():DB.tab==="faturamento"?gFat():gEnvios()}</main></div>`;
 }
 const PER=[["todos","Todos"],["hoje","Hoje"],["7","7 dias"],["30","30 dias"],["mes","Este mês"],["custom","Personalizado"]];
 const dfmt=t=>new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"2-digit"});
@@ -190,13 +190,13 @@ function gUsers(){
     <div class="ugrid">
       <div class="fld"><label for="uLogin">Login</label><input class="inp" id="uLogin" value="${esc(ed.login||"")}" ${ed.novo?"":"readonly"} placeholder="ex.: ana" autocapitalize="none"></div>
       <div class="fld"><label for="uNome">Nome</label><input class="inp" id="uNome" value="${esc(ed.nome||"")}" placeholder="Nome que aparece no app"></div>
-      <div class="fld"><label for="uRole">Perfil</label><select class="inp" id="uRole" style="height:46px"><option value="expedicao" ${ed.role!=="gestor"?"selected":""}>Expedição</option><option value="gestor" ${ed.role==="gestor"?"selected":""}>Gestor</option></select></div>
+      <div class="fld"><label for="uRole">Perfil</label><select class="inp" id="uRole" style="height:46px"><option value="expedicao" ${ed.role!=="gestor"&&ed.role!=="financeiro"?"selected":""}>Expedição</option><option value="financeiro" ${ed.role==="financeiro"?"selected":""}>Financeiro (só Faturamento)</option><option value="gestor" ${ed.role==="gestor"?"selected":""}>Gestor</option></select></div>
       <div class="fld"><label for="uModo">Bipagem no celular</label><select class="inp" id="uModo" style="height:46px">${MODOS.map(([k,t])=>`<option value="${k}" ${(ed.modo||"camera")===k?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="fld"><label for="uPin">${ed.novo?"PIN (4 números)":"Novo PIN (deixe em branco para manter)"}</label><input class="inp" id="uPin" inputmode="numeric" maxlength="4" pattern="[0-9]*"></div>
     </div>
     <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="uAtivo" ${ed.ativo!==false?"checked":""}> Ativo</label>
     <div class="acts"><button class="btn btn-dark" type="submit">Salvar</button><button class="btn" type="button" data-act="uCancel">Cancelar</button></div></form>`:""}
   <div class="tbox"><table class="t"><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Bipagem</th><th>Situação</th><th></th></tr></thead><tbody>
-  ${us.slice(P.ini,P.fim).map(u=>`<tr><td>${esc(u.nome)}</td><td class="mono">${esc(u.login)}</td><td>${u.role==="gestor"?"Gestor":"Expedição"}</td><td>${modoTxt(u.modo)}</td><td>${u.ativo!==false?`<span class="tag tag-ok">Ativo</span>`:`<span class="tag tag-off">Inativo</span>`}</td><td class="r"><button class="btn btn-sm" data-act="uEdit" data-u="${esc(u.login)}">Editar</button></td></tr>`).join("")}
+  ${us.slice(P.ini,P.fim).map(u=>`<tr><td>${esc(u.nome)}</td><td class="mono">${esc(u.login)}</td><td>${u.role==="gestor"?"Gestor":u.role==="financeiro"?"Financeiro":"Expedição"}</td><td>${modoTxt(u.modo)}</td><td>${u.ativo!==false?`<span class="tag tag-ok">Ativo</span>`:`<span class="tag tag-off">Inativo</span>`}</td><td class="r"><button class="btn btn-sm" data-act="uEdit" data-u="${esc(u.login)}">Editar</button></td></tr>`).join("")}
   </tbody></table></div>${P.html}`;
 }

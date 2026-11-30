@@ -411,6 +411,44 @@ body.comscan #toast{bottom:96px}
 .adsdef{margin:4px 0 12px;font-size:13px}.adsdef summary{cursor:pointer;color:var(--muted,#6b6b6b)}.adsdef ul{margin:8px 0 0;padding-left:18px;line-height:1.6}
 .adsflag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;padding:6px 10px;border:1px solid var(--line,#e4e0d8);border-radius:8px;background:#fff}
 .adsflag:has(input:checked){border-color:#B4231A;color:#9B1C12;background:#FBE3E0}.adsflag input{accent-color:#B4231A;margin:0}
+
+/* ===== Faturamento Full ===== */
+.ft-stat{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--muted)}
+.ft-dot{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ok)}
+.ft-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.ft-dot.off{color:var(--err)}
+.ft-sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.ft-sums .sum{box-shadow:inset 0 3px 0 var(--line)}
+.ft-sums .sum.k-ok{box-shadow:inset 0 3px 0 var(--ok)}.ft-sums .sum.k-wa{box-shadow:inset 0 3px 0 var(--warn)}
+.ft-seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.ft-seg button{border:0;background:none;border-radius:9px;min-height:36px;padding:0 12px;font-size:13px;font-weight:700;color:var(--ink2)}
+.ft-seg button[aria-pressed=true]{background:var(--petrol);color:#fff}
+.ft-list{display:flex;flex-direction:column;gap:10px}
+.ft-row{background:var(--surface);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;align-items:start;transition:opacity .25s}
+.ft-row.saindo{opacity:0}
+.ft-top{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.ft-pv{font-family:var(--display);font-weight:700;font-size:17px}
+.ft-cli{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px}
+.ft-val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ft-meta{font-size:12.5px;color:var(--muted);margin-top:3px}
+.ft-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.ft-steps{grid-column:1/-1;display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:8px}
+.cp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;padding:7px 12px;border:1px solid var(--line);border-radius:12px;background:#FBF9F5;text-align:left;min-width:0}
+.cp small{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;gap:6px;align-items:center}
+.cp b{font-family:var(--mono);font-weight:500;font-size:14px;white-space:nowrap}
+.cp.chave b{font-size:12.5px;white-space:normal;word-break:break-all;line-height:1.35;letter-spacing:.02em}
+.cp:hover{border-color:var(--petrol)}
+.cp.ok{background:var(--ok-soft);border-color:#BFD6E1}.cp.ok small{color:var(--ok)}
+.cp:disabled{cursor:default;background:var(--off-soft);border-style:dashed}.cp:disabled b{color:var(--muted);font-family:var(--body);font-size:13px;font-weight:600}
+.cp .n{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--line);color:var(--ink);font-size:10px}
+.cp.ok .n{background:var(--ok);color:#fff}
+.ft-row.fat{opacity:.5}.ft-row.fat .cp{cursor:default}.ft-row.fat .cp:hover{border-color:var(--line)}.ft-row.fat .cp.ok:hover{border-color:#BFD6E1}
+.ft-ml{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok)}.ft-ml.x{background:var(--err-soft);color:var(--err)}
+.lnk2{border:0;background:none;color:var(--ok);font-weight:700;font-size:13px;text-decoration:underline;padding:0;min-height:32px}
+.ft-src{font-size:11px;font-weight:700;color:var(--muted)}
+.ft-empty{background:var(--surface);border-radius:16px;padding:36px 20px;text-align:center;color:var(--muted)}
+@media(max-width:820px){.ft-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.cp.chave{grid-column:1/-1}}
+@media(max-width:560px){.ft-row{grid-template-columns:minmax(0,1fr)}.ft-side{flex-direction:row;align-items:center;justify-content:space-between}.ft-cli{max-width:100%}}
 </style>
 
 </head>
@@ -677,16 +715,16 @@ async function tocaSomSerena(){
     const s=actx.createBufferSource(); s.buffer=somSerena; s.connect(actx.destination); s.start(); }catch(e){}
 }
 /* ===== GESTOR ===== */
-const TABS=[["envios","Envios"],["estoque","Estoque Full"],["devolucoes","Devoluções"],["ads","Ads"],["vinculos","Vínculos"],["usuarios","Usuários"]];
+const TABS=[["envios","Envios"],["estoque","Estoque Full"],["devolucoes","Devoluções"],["ads","Ads"],["faturamento","Faturamento"],["vinculos","Vínculos"],["usuarios","Usuários"]];
 function allAnuncios(){ return [...new Map(DB.envios.flatMap(e=>e.anuncios).map(a=>[a.inv,a])).values()]; }
 function renderGestor(){
   const pend=allAnuncios().filter(a=>!V(a.inv).cod).length;
   $("#app").innerHTML=`<div class="ad"><nav aria-label="Seções">
     <div style="padding:0 8px;display:flex;flex-direction:column;gap:8px"><img src="${LOGO.escuro}" alt="Serena Puxadores" style="width:150px;height:auto;display:block"><small style="font-family:var(--display);font-weight:700;letter-spacing:.2em;text-transform:uppercase;font-size:10px;color:var(--gold)">Gestão Envios Full</small></div>
-    <div style="display:flex;flex-direction:column;gap:4px">${TABS.map(([k,l])=>{ const b=k==="vinculos"?pend:k==="envios"?DB.envios.filter(e=>e.status==="rascunho").length:0;
+    <div style="display:flex;flex-direction:column;gap:4px">${(ROLE()==="financeiro"?TABS.filter(t=>t[0]==="faturamento"):TABS).map(([k,l])=>{ const b=k==="vinculos"?pend:k==="envios"?DB.envios.filter(e=>e.status==="rascunho").length:k==="faturamento"?(DB.fat||[]).filter(r=>fatGrupo(r)==="ok").length:0;
       return `<button class="navb" data-act="tab" data-t="${k}" aria-current="${DB.tab===k?"page":"false"}"><span>${l}</span>${b?`<span class="badge">${b}</span>`:""}</button>`; }).join("")}</div>
-    <div class="navfoot"><button class="navlink" data-act="to-exp">Abrir app da expedição</button><button class="navlink" data-act="logout">Sair</button></div>
-  </nav><main>${DB.tab==="vinculos"?gVinc():DB.tab==="usuarios"?gUsers():DB.tab==="estoque"?gEstoque():DB.tab==="devolucoes"?gDevol():DB.tab==="ads"?gAds():gEnvios()}</main></div>`;
+    <div class="navfoot">${ROLE()==="financeiro"?"":`<button class="navlink" data-act="to-exp">Abrir app da expedição</button>`}<button class="navlink" data-act="logout">Sair</button></div>
+  </nav><main>${DB.tab==="vinculos"?gVinc():DB.tab==="usuarios"?gUsers():DB.tab==="estoque"?gEstoque():DB.tab==="devolucoes"?gDevol():DB.tab==="ads"?gAds():DB.tab==="faturamento"?gFat():gEnvios()}</main></div>`;
 }
 const PER=[["todos","Todos"],["hoje","Hoje"],["7","7 dias"],["30","30 dias"],["mes","Este mês"],["custom","Personalizado"]];
 const dfmt=t=>new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"2-digit"});
@@ -868,14 +906,14 @@ function gUsers(){
     <div class="ugrid">
       <div class="fld"><label for="uLogin">Login</label><input class="inp" id="uLogin" value="${esc(ed.login||"")}" ${ed.novo?"":"readonly"} placeholder="ex.: ana" autocapitalize="none"></div>
       <div class="fld"><label for="uNome">Nome</label><input class="inp" id="uNome" value="${esc(ed.nome||"")}" placeholder="Nome que aparece no app"></div>
-      <div class="fld"><label for="uRole">Perfil</label><select class="inp" id="uRole" style="height:46px"><option value="expedicao" ${ed.role!=="gestor"?"selected":""}>Expedição</option><option value="gestor" ${ed.role==="gestor"?"selected":""}>Gestor</option></select></div>
+      <div class="fld"><label for="uRole">Perfil</label><select class="inp" id="uRole" style="height:46px"><option value="expedicao" ${ed.role!=="gestor"&&ed.role!=="financeiro"?"selected":""}>Expedição</option><option value="financeiro" ${ed.role==="financeiro"?"selected":""}>Financeiro (só Faturamento)</option><option value="gestor" ${ed.role==="gestor"?"selected":""}>Gestor</option></select></div>
       <div class="fld"><label for="uModo">Bipagem no celular</label><select class="inp" id="uModo" style="height:46px">${MODOS.map(([k,t])=>`<option value="${k}" ${(ed.modo||"camera")===k?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="fld"><label for="uPin">${ed.novo?"PIN (4 números)":"Novo PIN (deixe em branco para manter)"}</label><input class="inp" id="uPin" inputmode="numeric" maxlength="4" pattern="[0-9]*"></div>
     </div>
     <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="uAtivo" ${ed.ativo!==false?"checked":""}> Ativo</label>
     <div class="acts"><button class="btn btn-dark" type="submit">Salvar</button><button class="btn" type="button" data-act="uCancel">Cancelar</button></div></form>`:""}
   <div class="tbox"><table class="t"><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Bipagem</th><th>Situação</th><th></th></tr></thead><tbody>
-  ${us.slice(P.ini,P.fim).map(u=>`<tr><td>${esc(u.nome)}</td><td class="mono">${esc(u.login)}</td><td>${u.role==="gestor"?"Gestor":"Expedição"}</td><td>${modoTxt(u.modo)}</td><td>${u.ativo!==false?`<span class="tag tag-ok">Ativo</span>`:`<span class="tag tag-off">Inativo</span>`}</td><td class="r"><button class="btn btn-sm" data-act="uEdit" data-u="${esc(u.login)}">Editar</button></td></tr>`).join("")}
+  ${us.slice(P.ini,P.fim).map(u=>`<tr><td>${esc(u.nome)}</td><td class="mono">${esc(u.login)}</td><td>${u.role==="gestor"?"Gestor":u.role==="financeiro"?"Financeiro":"Expedição"}</td><td>${modoTxt(u.modo)}</td><td>${u.ativo!==false?`<span class="tag tag-ok">Ativo</span>`:`<span class="tag tag-off">Inativo</span>`}</td><td class="r"><button class="btn btn-sm" data-act="uEdit" data-u="${esc(u.login)}">Editar</button></td></tr>`).join("")}
   </tbody></table></div>${P.html}`;
 }
 /* ===== GESTOR · ESTOQUE NO FULL (API do Mercado Livre) ===== */
@@ -1376,6 +1414,107 @@ function gAds(){
       ${l.length?`<tfoot><tr><td><b>Total da lista</b> <span class="t2">${n0(l.length)} anúncios</span></td><td class="r num"><b>${BRL(inv)}</b></td><td class="r num"><b>${BRL(ra)}</b></td><td class="r num"><b>${BRL(rt)}</b></td><td class="r num"><b>${adsFmtP(adsPct(inv,ra))}</b></td><td class="r num"><b>${adsFmtP(adsPct(inv,rt))}</b></td><td class="r num">${n0(S("cli"))}</td></tr></tfoot>`:""}
     </table></div>${P.html}</div>`;
 }
+/* ===== FATURAMENTO FULL (financeiro + gestor) =====
+   A lista de pré-vendas Conferido + "E-commerce - FULL" vem da AdSomos pela extensão do Chrome "Serena · Faturamento Full"
+   (precisa do Chrome aberto e logado na AdSomos neste computador). O servidor guarda, busca NF/chave na Magazord
+   ou no Mercado Livre e o status da venda no ML (canceladas ficam fora da lista principal). */
+const FAT_SERIE="54";
+let FAT_BUSY=false, FAT_T=0;
+const API_FAT=API.replace(/full-api$/,"full-fat");
+async function fatApi(op,body={}){
+  let r; try{ r=await fetch(API_FAT,{method:"POST",headers:{"content-type":"application/json","x-full-token":PREF.token||""},body:JSON.stringify({op,...body})}); }catch(e){ throw new Error("Sem conexão com o servidor. Verifique a internet."); }
+  const j=await r.json().catch(()=>({erro:"Resposta inválida do servidor."}));
+  if(r.status===401){ PREF.token=null; DB.me=null; DB.meObj=null; save(); render(); throw new Error(j.erro||"Sessão expirada."); }
+  if(j.erro) throw new Error(j.erro); return j; }
+DB.fatF=DB.fatF||"todos"; DB.fatQ=DB.fatQ||""; DB.fatCp=DB.fatCp||{};
+/* pede a lista à extensão (content script na página); null se a extensão não respondeu */
+function fatExtensao(){ return new Promise(res=>{ const id=Math.random().toString(36).slice(2);
+  const fim=v=>{ window.removeEventListener("message",on); clearTimeout(t); res(v); };
+  const on=ev=>{ const d=ev.data; if(ev.source===window&&d&&d.tipo==="serena-fat-resp"&&d.id===id) fim(d); };
+  window.addEventListener("message",on); const t=setTimeout(()=>fim(null),25000);
+  window.postMessage({tipo:"serena-fat-pedir",id},location.origin);
+  /* se a extensão nem está instalada, o content script não confirma em 2 s */
+  setTimeout(()=>{ if(!document.documentElement.dataset.serenaFat) fim(null); },2000); }); }
+async function fatCarregar(forca=false){
+  if(FAT_BUSY) return; if(!forca&&DB.fat&&Date.now()-FAT_T<60000) return;
+  FAT_BUSY=true; FAT_T=Date.now(); DB.fatLendo=true; if(DB.tab==="faturamento") render();
+  try{
+    const r=await fatExtensao();
+    if(r&&r.ok&&Array.isArray(r.itens)){ const j=await fatApi("fat_sync",{itens:r.itens}); DB.fat=j.itens; DB.fatExt={ok:true,em:Date.now(),n:r.itens.length}; DB.fatErro=null;
+      if(j.saiu) toast(`${j.saiu} pré-venda${j.saiu>1?"s":""} saiu da lista: já não está Conferido na AdSomos`); }
+    else { DB.fatExt={ok:false,msg:r?(r.erro||"A AdSomos não respondeu."):"Extensão do Chrome não encontrada neste computador."}; const j=await fatApi("fat_lista"); DB.fat=j.itens; DB.fatErro=null; }
+  }catch(x){ DB.fatErro=x.message; }
+  FAT_BUSY=false; DB.fatLendo=false; if(DB.tab==="faturamento") render(); }
+setInterval(()=>{ if(DB.tab==="faturamento"&&!document.hidden&&DB.me&&!DB.qr) fatCarregar(); },15000);
+
+const fatGrupo=r=>r.cancelado?"can":r.faturado_em?"fat":r.chave?"ok":"wa";
+const fatDia=d=>d?String(d).slice(0,10).split("-").reverse().slice(0,2).join("/"):"";
+const fatBrl=v=>(+v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+function fatChip(r,k,n,lab,val,cls=""){
+  if(val==null||val==="") return `<button class="cp ${cls}" disabled><small><span class="n">${n}</span>${lab}</small><b>aguardando NF</b></button>`;
+  const off=r.faturado_em||r.cancelado, on=DB.fatCp[r.pv+":"+k];
+  return `<button class="cp ${cls} ${on?"ok":""}" ${off?`tabindex="-1" aria-disabled="true"`:`data-fcp="${k}" data-pv="${r.pv}"`} aria-label="Copiar ${lab} ${esc(val)}"><small><span class="n">${n}</span>${lab}</small><b>${esc(val)}</b></button>`; }
+function gFat(){
+  const busy=DB.fatLendo, X=DB.fatExt;
+  const hdr=`<div class="hdr"><div><span class="eyebrow">AdSomos · Pré-vendas Conferido · E-commerce - FULL</span><h1>Faturamento Full</h1></div>
+    <div class="acts"><button class="btn" data-act="fat-atu" ${busy?"disabled":""}>${busy?"Lendo a AdSomos…":"Atualizar da AdSomos"}</button></div></div>`;
+  if(!DB.fat&&!DB.fatErro){ fatCarregar(true); return hdr+`<div class="panel"><p class="muted">Lendo as pré-vendas na AdSomos e buscando as notas…</p></div>`; }
+  if(DB.fatErro&&!DB.fat) return hdr+`<div class="note warn"><span>${esc(DB.fatErro)}</span></div>`;
+  const L=DB.fat||[], cnt={ok:0,wa:0,fat:0,can:0}; L.forEach(r=>cnt[fatGrupo(r)]++);
+  const valOk=L.filter(r=>fatGrupo(r)==="ok").reduce((t,r)=>t+(+r.valor||0),0);
+  const st=X?(X.ok?`<span class="ft-dot">Extensão conectada · AdSomos logada</span><span>Atualizado às ${new Date(X.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span>`
+      :`<span class="ft-dot off">${esc(X.msg)}</span><span>Mostrando a última leitura salva. Abra a AdSomos logada neste Chrome e toque em Atualizar.</span>`):"";
+  const F=DB.fatF, qn=norm(DB.fatQ);
+  let l=L.filter(r=>{ const g=fatGrupo(r); return F==="todos"?g!=="can":F===g; });
+  if(qn) l=l.filter(r=>norm([r.pv,r.pedido_web,r.nf||"",r.cliente,r.ml_order||""].join(" ")).includes(qn));
+  const ord={ok:0,wa:1,fat:2,can:3}; l.sort((a,b)=>ord[fatGrupo(a)]-ord[fatGrupo(b)]||a.pv-b.pv);
+  const P=pager("fat",l.length,40), pg=l.slice(P.ini,P.fim);
+  const seg=[["todos","Todas"],["ok","Pronto pra faturar"],["wa","Aguardando NF"],["fat","Faturados"],["can","Canceladas no ML"]]
+    .map(([k,t])=>`<button data-act="fat-f" data-f="${k}" aria-pressed="${F===k}">${t}${k!=="todos"&&cnt[k]?` · ${cnt[k]}`:""}</button>`).join("");
+  const lado=r=>{ const g=fatGrupo(r);
+    return g==="can"?`<span class="tag tag-err">Cancelada no ML</span>`
+      :g==="fat"?`<span class="tag tag-off">Faturado</span><button class="lnk2" data-act="fat-desf" data-pv="${r.pv}">Desfazer</button>`
+      :g==="ok"?`<span class="tag tag-ok">Pronto pra faturar</span><button class="btn btn-sm btn-dark" data-act="fat-ok" data-pv="${r.pv}">Faturado</button>`
+      :`<span class="tag tag-warn">Aguardando NF</span><button class="btn btn-sm" data-act="fat-busca" data-pv="${r.pv}">Buscar NF de novo</button>`; };
+  const meta=r=>{ const g=fatGrupo(r);
+    return `Emitida ${fatDia(r.emissao)} · Pedido WEB <span class="mono">${esc(r.pedido_web||"—")}</span>`
+      +(g==="can"?` · cancele a pré-venda na AdSomos`:g==="fat"?` · faturado por ${esc(r.faturado_por||"")} em ${dfmt(r.faturado_em)}`
+        :r.chave?` · <span class="ft-src">NF via ${esc(r.fonte||"")}</span>`:r.erro?` · ${esc(r.erro)}`:r.checado_em?` · buscou na Magazord e no Mercado Livre, ainda sem nota`:` · buscando a nota…`)
+      +(!r.ativo&&g==="fat"?` · saiu da AdSomos`:""); };
+  const linhas=pg.map(r=>{ const g=fatGrupo(r);
+    return `<article class="ft-row ${g==="fat"||g==="can"?"fat":""}">
+    <div><div class="ft-top"><span class="ft-pv">PV ${r.pv}</span><span class="ft-cli">${esc(r.cliente)}</span><span class="ft-val">${fatBrl(r.valor)}</span>${r.ml_status?`<span class="ft-ml ${r.cancelado?"x":""}">ML: ${esc(r.ml_status)}</span>`:""}</div>
+      <div class="ft-meta">${meta(r)}</div></div>
+    <div class="ft-side">${lado(r)}</div>
+    <div class="ft-steps">${fatChip(r,"pv",1,"Nº pré-venda",String(r.pv))}${fatChip(r,"se",2,"Série",FAT_SERIE)}${fatChip(r,"nf",3,"Nº da NF",r.nf==null?"":String(r.nf))}${fatChip(r,"ch",4,"Chave do XML",r.chave||"","chave")}</div>
+  </article>`; }).join("");
+  const vazio=F==="fat"?"Nenhuma pré-venda faturada nos últimos 30 dias.":F==="can"?"Nenhuma venda cancelada no Mercado Livre.":L.length?"Nenhuma pré-venda com esse filtro.":"Nenhuma pré-venda Conferido do Full na AdSomos.";
+  return hdr+`<div class="ft-stat">${st}${cnt.can&&F!=="can"?`<button class="lnk2" data-act="fat-f" data-f="can">${cnt.can} fora da lista: venda cancelada no Mercado Livre</button>`:""}</div>
+  ${DB.fatErro?`<div class="note warn"><span>${esc(DB.fatErro)}</span></div>`:""}
+  <div class="ft-sums"><div class="sum k-ok"><b class="num">${cnt.ok}</b><span>Pronto pra faturar</span></div><div class="sum k-wa"><b class="num">${cnt.wa}</b><span>Aguardando NF</span></div>
+    <div class="sum"><b class="num">${fatBrl(valOk)}</b><span>Valor pronto pra faturar</span></div><div class="sum"><b class="num">${cnt.fat}</b><span>Faturados (30 dias)</span></div></div>
+  <div class="fbar" style="margin:0"><div class="busca2"><span><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><input class="inp" id="fatQ" value="${esc(DB.fatQ)}" placeholder="Buscar pré-venda, pedido, NF ou cliente" aria-label="Buscar"></div>
+    <div class="ft-seg" role="group" aria-label="Filtro">${seg}</div></div>
+  <div class="ft-list">${linhas||`<div class="ft-empty">${vazio}</div>`}</div>${P.html}
+  <p class="hint">Ordem do faturamento no ERP: copie o Nº da pré-venda, a série 54, o Nº da NF emitida pelo Mercado Livre e a chave do XML. Cada campo copiado muda de cor. Ao tocar em Faturado a linha fica esmaecida e vai para o filtro Faturados. Pré-vendas que deixam de estar Conferido na AdSomos saem sozinhas, e vendas canceladas no Mercado Livre não entram na lista.</p>`;
+}
+async function fatCopiar(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} a.remove(); return ok; } }
+document.addEventListener("click",async ev=>{
+  const c=ev.target.closest("[data-fcp]"); if(!c) return;
+  const r=(DB.fat||[]).find(x=>String(x.pv)===c.dataset.pv); if(!r) return; const k=c.dataset.fcp;
+  const v={pv:String(r.pv),se:FAT_SERIE,nf:String(r.nf),ch:r.chave}[k];
+  if(await fatCopiar(v)){ DB.fatCp[r.pv+":"+k]=1; c.classList.add("ok"); } else toast(`Não deu para copiar: ${v}`);
+});
+async function fatAcao(act,b){
+  const pv=+b.dataset.pv;
+  try{
+    if(act==="fat-ok"||act==="fat-desf"){ const r=DB.fat.find(x=>x.pv===pv), fat=act==="fat-ok";
+      if(r){ r.faturado_em=fat?new Date().toISOString():null; r.faturado_por=fat?(DB.meObj?.nome||""):null; render(); }
+      await fatApi("fat_marcar",{pv,faturado:fat}); if(fat) toast(`PV ${pv} marcada como faturada`); }
+    else if(act==="fat-busca"){ b.disabled=true; b.textContent="Buscando…"; const j=await fatApi("fat_buscar",{pv}); DB.fat=j.itens;
+      const r=DB.fat.find(x=>x.pv===pv); toast(r?.chave?`PV ${pv}: NF ${r.nf} encontrada`:r?.cancelado?`PV ${pv}: venda cancelada no Mercado Livre`:`PV ${pv}: NF ainda não emitida`); render(); }
+  }catch(x){ toast(x.message); FAT_T=0; fatCarregar(true); }
+}
 /* ===== EXPEDIÇÃO ===== */
 let FOCUS=null;
 function xTop(sub,back){
@@ -1639,6 +1778,7 @@ function render0(){
   if(DB.qr){ if(!DB.carregado) return renderCarregando(); return renderPhoneFull(); }
   if(!PREF.token||!DB.me) return renderLogin();
   if(!DB.carregado) return renderCarregando();
+  if(ROLE()==="financeiro"){ DB.tab="faturamento"; return renderGestor(); }
   if(ROLE()==="gestor" && !DB.asExp) return renderGestor();
   return renderExp();
 }
@@ -1667,7 +1807,7 @@ async function iniciar(){ scanInit();
 }
 
 /* ---------- atualização automática (outras pessoas no mesmo envio) ---------- */
-function digitando(){ const a=document.activeElement; return a && (a.id==="fq"||a.id==="mlQ"||a.id==="vQ"||a.id==="dvQ"||a.id==="adsQ"||a.id==="parcObs"||a.dataset?.vq!==undefined||a.tagName==="TEXTAREA"||(a.closest&&a.closest("#uForm"))||a.type==="date"||a.type==="number"); }
+function digitando(){ const a=document.activeElement; return a && (a.id==="fq"||a.id==="mlQ"||a.id==="vQ"||a.id==="dvQ"||a.id==="adsQ"||a.id==="fatQ"||a.id==="parcObs"||a.dataset?.vq!==undefined||a.tagName==="TEXTAREA"||(a.closest&&a.closest("#uForm"))||a.type==="date"||a.type==="number"); }
 setInterval(async()=>{
   if(document.hidden||ocupado||PEND>0||!DB.carregado||(!PREF.token&&!DB.qr)||DB.mobile==="__x") return;
   try{ const mudou=await carregar(false); if(mudou&&!digitando()){ const a=document.activeElement, id=a?.id, val=a?.value; render(); if(id){ const n=document.getElementById(id); if(n){ n.focus(); if(val&&n.value!==undefined&&!n.value) n.value=val; } } } }catch(e){}
@@ -1743,7 +1883,10 @@ document.addEventListener("click",ev=>{
   const sep=(acaoNome,cod,extra={},msg="")=>api("sep",{envio:e.id,cod,acao:acaoNome,msg,...extra});
   switch(act){
     case "logout": camDesliga(); api("logout").catch(()=>{}); PREF.token=null; DB.me=null; DB.meObj=null; DB.carregado=false; DB.cur=null; DB.lbl=null; break;
-    case "tab": DB.tab=b.dataset.t; DB.uEdit=null; if(DB.tab==="estoque"&&DB.ml) mlCarregar(); if(DB.tab==="devolucoes"&&DB.dv) dvCarregar(); if(DB.tab==="ads"&&DB.ads) adsCarregar(); break;
+    case "tab": DB.tab=b.dataset.t; DB.uEdit=null; if(DB.tab==="estoque"&&DB.ml) mlCarregar(); if(DB.tab==="devolucoes"&&DB.dv) dvCarregar(); if(DB.tab==="ads"&&DB.ads) adsCarregar(); if(DB.tab==="faturamento") fatCarregar(); break;
+    case "fat-atu": fatCarregar(true); return;
+    case "fat-f": DB.fatF=b.dataset.f; DB.pg.fat=1; break;
+    case "fat-ok": case "fat-desf": case "fat-busca": fatAcao(act,b); return;
     case "ads-sync": adsCarregar(true); return;
     case "ads-dias": DB.adsDias=+b.dataset.d; DB.pg.ads=1; DB.ads=null; break;
     case "ads-lg": DB.adsLg=b.dataset.o; DB.pg.ads=1; break;
@@ -1869,6 +2012,7 @@ document.addEventListener("submit",ev=>{
 document.addEventListener("focusin",ev=>{ if(ev.target.dataset?.vq!==undefined){ ev.target.select(); comboBusca(ev.target); } });
 document.addEventListener("input",ev=>{ if(ev.target.dataset?.vq!==undefined) comboBusca(ev.target);
   if(ev.target.id==="parcObs"){ DB.parcObs=ev.target.value; const er=$("#parcErr"); if(er) er.hidden=true; return; }
+  if(ev.target.id==="fatQ"){ DB.fatQ=ev.target.value; DB.pg.fat=1; const pos=ev.target.selectionStart; render(); const n=$("#fatQ"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } return; }
   if(ev.target.id==="adsQ"){ DB.adsQ=ev.target.value; DB.pg.ads=1; const pos=ev.target.selectionStart; render(); const n=$("#adsQ"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } return; }
   if(ev.target.id==="dvQ"){ DB.dvQ=ev.target.value; DB.pg.dv=1; const pos=ev.target.selectionStart; render(); const n=$("#dvQ"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } return; }
   if(ev.target.id==="vQ"){ DB.vq=ev.target.value; DB.vpg=1; const pos=ev.target.selectionStart; render(); const n=$("#vQ"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } return; }

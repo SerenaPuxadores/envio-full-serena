@@ -11,6 +11,7 @@ function render0(){
   if(DB.qr){ if(!DB.carregado) return renderCarregando(); return renderPhoneFull(); }
   if(!PREF.token||!DB.me) return renderLogin();
   if(!DB.carregado) return renderCarregando();
+  if(ROLE()==="financeiro"){ DB.tab="faturamento"; return renderGestor(); }
   if(ROLE()==="gestor" && !DB.asExp) return renderGestor();
   return renderExp();
 }
@@ -39,7 +40,7 @@ async function iniciar(){ scanInit();
 }
 
 /* ---------- atualização automática (outras pessoas no mesmo envio) ---------- */
-function digitando(){ const a=document.activeElement; return a && (a.id==="fq"||a.id==="mlQ"||a.id==="vQ"||a.id==="dvQ"||a.id==="adsQ"||a.id==="parcObs"||a.dataset?.vq!==undefined||a.tagName==="TEXTAREA"||(a.closest&&a.closest("#uForm"))||a.type==="date"||a.type==="number"); }
+function digitando(){ const a=document.activeElement; return a && (a.id==="fq"||a.id==="mlQ"||a.id==="vQ"||a.id==="dvQ"||a.id==="adsQ"||a.id==="fatQ"||a.id==="parcObs"||a.dataset?.vq!==undefined||a.tagName==="TEXTAREA"||(a.closest&&a.closest("#uForm"))||a.type==="date"||a.type==="number"); }
 setInterval(async()=>{
   if(document.hidden||ocupado||PEND>0||!DB.carregado||(!PREF.token&&!DB.qr)||DB.mobile==="__x") return;
   try{ const mudou=await carregar(false); if(mudou&&!digitando()){ const a=document.activeElement, id=a?.id, val=a?.value; render(); if(id){ const n=document.getElementById(id); if(n){ n.focus(); if(val&&n.value!==undefined&&!n.value) n.value=val; } } } }catch(e){}
@@ -115,7 +116,10 @@ document.addEventListener("click",ev=>{
   const sep=(acaoNome,cod,extra={},msg="")=>api("sep",{envio:e.id,cod,acao:acaoNome,msg,...extra});
   switch(act){
     case "logout": camDesliga(); api("logout").catch(()=>{}); PREF.token=null; DB.me=null; DB.meObj=null; DB.carregado=false; DB.cur=null; DB.lbl=null; break;
-    case "tab": DB.tab=b.dataset.t; DB.uEdit=null; if(DB.tab==="estoque"&&DB.ml) mlCarregar(); if(DB.tab==="devolucoes"&&DB.dv) dvCarregar(); if(DB.tab==="ads"&&DB.ads) adsCarregar(); break;
+    case "tab": DB.tab=b.dataset.t; DB.uEdit=null; if(DB.tab==="estoque"&&DB.ml) mlCarregar(); if(DB.tab==="devolucoes"&&DB.dv) dvCarregar(); if(DB.tab==="ads"&&DB.ads) adsCarregar(); if(DB.tab==="faturamento") fatCarregar(); break;
+    case "fat-atu": fatCarregar(true); return;
+    case "fat-f": DB.fatF=b.dataset.f; DB.pg.fat=1; break;
+    case "fat-ok": case "fat-desf": case "fat-busca": fatAcao(act,b); return;
     case "ads-sync": adsCarregar(true); return;
     case "ads-dias": DB.adsDias=+b.dataset.d; DB.pg.ads=1; DB.ads=null; break;
     case "ads-lg": DB.adsLg=b.dataset.o; DB.pg.ads=1; break;
@@ -241,6 +245,7 @@ document.addEventListener("submit",ev=>{
 document.addEventListener("focusin",ev=>{ if(ev.target.dataset?.vq!==undefined){ ev.target.select(); comboBusca(ev.target); } });
 document.addEventListener("input",ev=>{ if(ev.target.dataset?.vq!==undefined) comboBusca(ev.target);
   if(ev.target.id==="parcObs"){ DB.parcObs=ev.target.value; const er=$("#parcErr"); if(er) er.hidden=true; return; }
+  if(ev.target.id==="fatQ"){ DB.fatQ=ev.target.value; DB.pg.fat=1; const pos=ev.target.selectionStart; render(); const n=$("#fatQ"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } return; }
   if(ev.target.id==="adsQ"){ DB.adsQ=ev.target.value; DB.pg.ads=1; const pos=ev.target.selectionStart; render(); const n=$("#adsQ"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } return; }
   if(ev.target.id==="dvQ"){ DB.dvQ=ev.target.value; DB.pg.dv=1; const pos=ev.target.selectionStart; render(); const n=$("#dvQ"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } return; }
   if(ev.target.id==="vQ"){ DB.vq=ev.target.value; DB.vpg=1; const pos=ev.target.selectionStart; render(); const n=$("#vQ"); if(n){ n.focus(); n.setSelectionRange(pos,pos); } return; }
