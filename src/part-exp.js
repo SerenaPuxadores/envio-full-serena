@@ -102,9 +102,10 @@ function xWork(e){
 }
 function barras(code){ return `<svg class="bc" data-c="${esc(code)}" aria-label="Código de barras ${esc(code)}"></svg>`; }
 function drawBarcodes(){ if(!window.JsBarcode) return; document.querySelectorAll("svg.bc:not([data-ok])").forEach(el=>{ try{ JsBarcode(el,el.dataset.c,{format:"CODE128",displayValue:false,height:40,margin:0,width:1.6}); el.setAttribute("data-ok","1"); }catch(x){} }); }
-function zplFor(it){
-  const etq=it.anuncios.flatMap(a=>Array.from({length:a.etiquetas},()=>a)); const out=[];
-  const one=(a,x)=>`^CI28\n^LH0,0\n^FO${x+30},15^BY2,,0^BCN,54,N,N^FD${a.inv}^FS\n^FO${x+105},75^A0N,20,25^FD${a.inv}^FS\n^FO${x+16},115^A0N,18,18^FB300,2,2,L^FD${a.titulo}^FS\n^FO${x+16},172^A0N,18,18^FD${a.ref||""}^FS\n`;
+function zplFor(it,inv){ /* mesmo layout do arquivo do ML (a impressora compensa o rolo centralizado com Left Position) */
+  const etq=it.anuncios.filter(a=>!inv||a.inv===inv).flatMap(a=>Array.from({length:a.etiquetas},()=>a)); const out=[];
+  const z=t=>String(t??"").replace(/[\^~\r\n]/g," ").trim();
+  const one=(a,x)=>{ const tx=x?x+26:16; return `^CI28\n^LH0,0\n^FO${x+30},15^BY2,,0^BCN,54,N,N^FD${z(a.inv)}^FS\n^FO${x+105},75^A0N,20,25^FD${z(a.inv)}^FS\n^FO${x+105},76^A0N,20,25^FD${z(a.inv)}^FS\n^FO${tx},115^A0N,18,18^FB300,2,2,L^FD${z(a.titulo)}^FS\n^FO${tx},172^A0N,18,18^FD${z(a.ref)}^FS\n`; };
   for(let i=0;i<etq.length;i+=2) out.push("^XA"+one(etq[i],0)+(etq[i+1]?one(etq[i+1],320):"")+"^XZ");
   return out.join("\n");
 }
@@ -127,7 +128,7 @@ function xLabel(e,it){
         <span id="lconfD">${it.anuncios.map(x=>`${n0((s.lab||{})[x.inv]||0)}/${n0(x.etiquetas)} ${x.mult===1?"etiquetas de unidade":"etiquetas de kit"}`).join(" · ")} bipadas em ${esc(nomeCod(it.cod))}. Confira se todas as peças estão etiquetadas e confirme para concluir o item.</span>
         <div class="acts"><button class="btn btn-dark" id="lblConfBtn" data-act="lblfim" data-cod="${it.cod}">Confirmar conferência</button></div></div>`:""}`:""}
     <div class="acts">${n>1?`<button class="btn ${imp?"":"btn-dark"}" data-act="imprimir" data-cod="${it.cod}">Imprimir todas juntas · ${it.etq} etiquetas</button>`:""}<button class="btn" data-act="zpl" data-cod="${it.cod}">Copiar ZPL</button>${imp?"":`<button class="lnkbtn" data-act="jaimp" data-cod="${it.cod}">Já imprimi, ir para o bipe</button>`}</div>
-    <p class="hint">PDF no layout da térmica: 80 × 25 mm, duas etiquetas por linha.</p>
+    <p class="hint">Com a <b>Ponte de Impressão</b> aberta no PC, imprime direto na térmica. Sem ela, gera o PDF (80 × 25 mm, duas etiquetas por linha).</p>
   </div>`;
 }
 const AJUDA=[

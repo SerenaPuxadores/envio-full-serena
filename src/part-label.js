@@ -20,8 +20,23 @@ function zPairs(it,inv){ const etq=it.anuncios.filter(a=>!inv||a.inv===inv).flat
 function zPDF(it,inv){ const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:"landscape",unit:"pt",format:[226.64,70.58]});
   zPairs(it,inv).forEach((p,i)=>{ if(i) doc.addPage([226.64,70.58],"landscape"); doc.addImage(zPage(p).toDataURL("image/png"),"PNG",0,0,226.64,70.58,undefined,"FAST"); });
   return doc.output("blob"); }
+/* ===== Ponte de Impressão (programa local no PC, http://127.0.0.1:9123) → térmica pela rede ===== */
+const PONTE="http://127.0.0.1:9123";
+async function ponteFetch(path,opt={},ms=8000){ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+  try{ const r=await fetch(PONTE+path,{...opt,signal:c.signal,targetAddressSpace:"local"}); const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.ok===false){ const er=new Error(j.erro||("Ponte respondeu "+r.status)); er.impressora=true; throw er; } return j; }
+  finally{ clearTimeout(t); } }
+async function ponteOnline(){ try{ const j=await ponteFetch("/status",{},2500); return (j.impressoras||[]).some(p=>p.padrao&&p.online)?"ok":"semimp"; }catch(e){ return "off"; } }
+async function ponteImprimir(zpl){ const bl=zpl.match(/\^XA[\s\S]*?\^XZ/g)||[zpl];
+  for(let i=0;i<bl.length;i+=50) await ponteFetch("/print",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({zpl:bl.slice(i,i+50).join("\n")})},30000);
+  return bl.length; }
 async function imprimirPDF(e,cod,inv){
-  const it=itens(e).find(i=>i.cod===cod); if(!window.jspdf){ toast("Recarregue a página"); return false; }
+  const it=itens(e).find(i=>i.cod===cod);
+  const st=await ponteOnline();
+  if(st==="ok"){ try{ const n=await ponteImprimir(zplFor(it,inv)); toast(`Enviado para a térmica · ${n} ${n>1?"linhas":"linha"}`); return true; }
+    catch(x){ toast(x.impressora?`Térmica: ${x.message}. Gerando PDF…`:"Ponte de Impressão não respondeu. Gerando PDF…"); } }
+  else if(st==="semimp") toast("Ponte aberta, mas a térmica não responde. Gerando PDF…");
+  if(!window.jspdf){ toast("Recarregue a página"); return false; }
   const blob=zPDF(it,inv), name=`Envio-${e.id}-${cod}${inv?"-"+inv:""}-etiquetas.pdf`, url=URL.createObjectURL(blob);
   const w=window.open(url,"_blank");
   if(!w){ const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); toast("Etiquetas geradas"); }
