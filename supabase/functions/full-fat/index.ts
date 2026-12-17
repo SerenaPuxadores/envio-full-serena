@@ -1,5 +1,6 @@
 // Envio Full Serena — Faturamento Full (financeiro e gestor; mesmo login usuário+PIN do full-api)
-// A lista de pré-vendas Conferido + "E-commerce - FULL" vem da extensão do Chrome do financeiro (lê a AdSomos logada).
+// A lista de pré-vendas Conferido + "E-commerce - FULL" vem do programa Monitor AdSomos (RPC full_fat_receber)
+// ou da extensão do Chrome do financeiro, que lê a AdSomos logada.
 // Para cada pré-venda: Pedido WEB → Magazord (código do pedido no ML + chave da NF) → Mercado Livre (status da venda e
 // do envio; se a Magazord não tiver a nota, a nota emitida pelo ML). Tabela full_fat.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -161,6 +162,11 @@ Deno.serve(async (req) => {
     must(me.role === "gestor" || me.role === "financeiro", "Só o financeiro e o gestor acessam o faturamento.");
     switch (op) {
       case "fat_lista": return out({ ok: true, itens: await lista() });
+      // sem a extensão: a lista é a que o programa Monitor AdSomos entregou; aqui só busca as notas que faltam
+      case "fat_monitor": {
+        const e = await lote(), leitura = await q(db.rpc("full_fat_leitura"));
+        return out({ ok: true, ...e, leitura, itens: await lista() });
+      }
       case "fat_sync": {
         const its = Array.isArray(b.itens) ? b.itens : null; must(its, "Lista inválida.", 400);
         const agora = new Date().toISOString();

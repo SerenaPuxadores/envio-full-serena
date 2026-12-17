@@ -1,8 +1,10 @@
 /* ===== FATURAMENTO FULL (financeiro + gestor) =====
-   A lista de pré-vendas Conferido + "E-commerce - FULL" vem da AdSomos pela extensão do Chrome "Serena · Faturamento Full"
-   (precisa do Chrome aberto e logado na AdSomos neste computador). O servidor guarda, busca NF/chave na Magazord
+   A lista de pré-vendas Conferido + "E-commerce - FULL" vem da AdSomos pela extensão do Chrome "Serena · Faturamento Full",
+   se estiver neste computador, ou pelo programa Monitor AdSomos (computador dedicado, a cada 3 min). O servidor guarda, busca NF/chave na Magazord
    ou no Mercado Livre e o status da venda no ML (canceladas ficam fora da lista principal). */
 const FAT_SERIE="54";
+/* o programa lê a cada 3 min no expediente e a cada 30 min fora dele */
+const fatMonLim=()=>{ const h=new Date().getHours(); return (h>=7&&h<20&&new Date().getDay()?12:45)*60000; };
 let FAT_BUSY=false, FAT_T=0;
 const API_FAT=API.replace(/full-api$/,"full-fat");
 async function fatApi(op,body={}){
@@ -26,7 +28,8 @@ async function fatCarregar(forca=false){
     const r=await fatExtensao();
     if(r&&r.ok&&Array.isArray(r.itens)){ const j=await fatApi("fat_sync",{itens:r.itens}); DB.fat=j.itens; DB.fatExt={ok:true,em:Date.now(),n:r.itens.length}; DB.fatErro=null;
       if(j.saiu) toast(`${j.saiu} pré-venda${j.saiu>1?"s":""} saiu da lista: já não está Conferido na AdSomos`); }
-    else { DB.fatExt={ok:false,msg:r?(r.erro||"A AdSomos não respondeu."):"Extensão do Chrome não encontrada neste computador."}; const j=await fatApi("fat_lista"); DB.fat=j.itens; DB.fatErro=null; }
+    else { const j=await fatApi("fat_monitor"), em=j.leitura?new Date(j.leitura.em).getTime():0; DB.fat=j.itens; DB.fatErro=null;
+      DB.fatExt=em&&Date.now()-em<fatMonLim()?{ok:true,mon:true,em}:{ok:false,em,msg:em?"Monitor AdSomos sem leitura recente.":r?(r.erro||"A AdSomos não respondeu."):"Extensão do Chrome não encontrada neste computador."}; }
   }catch(x){ DB.fatErro=x.message; }
   FAT_BUSY=false; DB.fatLendo=false; if(DB.tab==="faturamento") render(); }
 setInterval(()=>{ if(DB.tab==="faturamento"&&!document.hidden&&DB.me&&!DB.qr) fatCarregar(); },15000);
@@ -46,8 +49,8 @@ function gFat(){
   if(DB.fatErro&&!DB.fat) return hdr+`<div class="note warn"><span>${esc(DB.fatErro)}</span></div>`;
   const L=DB.fat||[], cnt={ok:0,wa:0,fat:0,can:0}; L.forEach(r=>cnt[fatGrupo(r)]++);
   const valOk=L.filter(r=>fatGrupo(r)==="ok").reduce((t,r)=>t+(+r.valor||0),0);
-  const st=X?(X.ok?`<span class="ft-dot">Extensão conectada · AdSomos logada</span><span>Atualizado às ${new Date(X.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span>`
-      :`<span class="ft-dot off">${esc(X.msg)}</span><span>Mostrando a última leitura salva. Abra a AdSomos logada neste Chrome e toque em Atualizar.</span>`):"";
+  const st=X?(X.ok?`<span class="ft-dot">${X.mon?"Monitor AdSomos conectado":"Extensão conectada · AdSomos logada"}</span><span>${X.mon?"AdSomos lida às":"Atualizado às"} ${new Date(X.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span>`
+      :`<span class="ft-dot off">${esc(X.msg)}</span><span>${X.em?`Mostrando a leitura de ${new Date(X.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}. Confira o computador do Monitor.`:"Mostrando a última leitura salva. Abra a AdSomos logada neste Chrome e toque em Atualizar."}</span>`):"";
   const F=DB.fatF, qn=norm(DB.fatQ);
   let l=L.filter(r=>{ const g=fatGrupo(r); return F==="todos"?g!=="can":F===g; });
   if(qn) l=l.filter(r=>norm([r.pv,r.pedido_web,r.nf||"",r.cliente,r.ml_order||""].join(" ")).includes(qn));
