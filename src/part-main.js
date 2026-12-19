@@ -2,7 +2,7 @@
 /* celular: #s-<token> (gerado no servidor, vale só para um envio e uma pessoa); sem login */
 function rota(){ const m=location.hash.match(/^#s-([\w-]+)/); DB.qr=m?m[1]:null; if(!m){ DB.mobile=null; DB.mobileU=null; } }
 rota();
-function render(){ render0(); try{ posRender(); }catch(x){} if(FOCUS==="anEdIn"){ const f=document.getElementById("anEdIn"); if(f){ f.focus(); f.select(); } } const m=document.querySelector(".mdl");
+function render(){ render0(); try{ posRender(); }catch(x){} try{ if(DB.tab==="devolucoes") dvAnimar(); }catch(x){} if(FOCUS==="anEdIn"){ const f=document.getElementById("anEdIn"); if(f){ f.focus(); f.select(); } } const m=document.querySelector(".mdl");
   if(DB.ajuda&&!DB.qr){ if(!m){ document.body.insertAdjacentHTML("beforeend",DB.ajuda==="cob"?cobAjudaHtml():ajudaHtml()); document.body.style.overflow="hidden"; const x=document.querySelector(".mdl .hbtn"); if(x) x.focus(); } }
   else if(m){ m.remove(); document.body.style.overflow=""; const h=document.querySelector('[data-act="ajuda"],[data-act="ajuda-cob"]'); if(h) h.focus(); } }
 document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&DB.edAn&&ev.target.id==="anEdIn"){ DB.edAn=null; render(); return; } if(!DB.ajuda) return; if(ev.key==="Escape"){ DB.ajuda=false; render(); }
@@ -129,7 +129,7 @@ document.addEventListener("click",ev=>{
     case "dv-dias": DB.dvDias=+b.dataset.d; DB.pg.dv=1; DB.dvOpen=null; dvCarregar(); break;
     case "dv-orig": DB.dvOrig=b.dataset.o; DB.pg.dv=1; DB.dvOpen=null; break;
     case "dv-f": DB.dvF=b.dataset.f; DB.pg.dv=1; DB.dvOpen=null; break;
-    case "dv-open": DB.dvOpen=DB.dvOpen===b.dataset.o?null:b.dataset.o; break;
+    case "dv-open": dvAbrir(b.dataset.o); return;
     case "ml-conectar": mlConectar(); return;
     case "ml-recarregar": DB.mlErro=null; DB.ml=null; break;
     case "lblfim": if(e) lblFinaliza(e,b.dataset.cod); break;
