@@ -2,7 +2,7 @@
 /* celular: #s-<token> (gerado no servidor, vale só para um envio e uma pessoa); sem login */
 function rota(){ const m=location.hash.match(/^#s-([\w-]+)/); DB.qr=m?m[1]:null; if(!m){ DB.mobile=null; DB.mobileU=null; } }
 rota();
-function render(){ render0(); try{ posRender(); }catch(x){} try{ if(DB.tab==="devolucoes") dvAnimar(); }catch(x){} if(FOCUS==="anEdIn"){ const f=document.getElementById("anEdIn"); if(f){ f.focus(); f.select(); } } const m=document.querySelector(".mdl");
+function render(){ render0(); try{ posRender(); }catch(x){} try{ if(DB.tab==="devolucoes"||DB.tab==="ads") dvAnimar(); }catch(x){} if(FOCUS==="anEdIn"){ const f=document.getElementById("anEdIn"); if(f){ f.focus(); f.select(); } } const m=document.querySelector(".mdl");
   if(DB.ajuda&&!DB.qr){ if(!m){ document.body.insertAdjacentHTML("beforeend",DB.ajuda==="cob"?cobAjudaHtml():ajudaHtml()); document.body.style.overflow="hidden"; const x=document.querySelector(".mdl .hbtn"); if(x) x.focus(); } }
   else if(m){ m.remove(); document.body.style.overflow=""; const h=document.querySelector('[data-act="ajuda"],[data-act="ajuda-cob"]'); if(h) h.focus(); } }
 document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&DB.edAn&&ev.target.id==="anEdIn"){ DB.edAn=null; render(); return; } if(!DB.ajuda) return; if(ev.key==="Escape"){ DB.ajuda=false; render(); }
@@ -121,7 +121,7 @@ document.addEventListener("click",ev=>{
     case "fat-f": DB.fatF=b.dataset.f; DB.pg.fat=1; break;
     case "fat-ok": case "fat-desf": case "fat-busca": fatAcao(act,b); return;
     case "ads-sync": adsCarregar(true); return;
-    case "ads-dias": DB.adsDias=+b.dataset.d; DB.pg.ads=1; DB.ads=null; break;
+    case "ads-dias": DB.adsDias=+b.dataset.d; DB.pg.ads=1; adsCarregar(); break;
     case "ads-lg": DB.adsLg=b.dataset.o; DB.pg.ads=1; break;
     case "ads-ord": { const o=b.dataset.o; DB.adsDir=DB.adsOrd===o?-(DB.adsDir||-1):(o==="acos"||o==="tacos"?1:-1); DB.adsOrd=o; DB.pg.ads=1; break; }
     case "ads-baixar": adsBaixar(); return;

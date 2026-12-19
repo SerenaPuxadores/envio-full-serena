@@ -79,7 +79,7 @@ function dvEventos(r){
   return ev.filter(e=>e.d).sort((a,b)=>Date.parse(a.d)-Date.parse(b.d)); }
 
 /* número que anima: o valor fica em data-v e o formato em data-f */
-const DV_FMT={n:v=>n0(Math.round(v)),brl:v=>BRL(v),pct:v=>v.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%"};
+const DV_FMT={n:v=>n0(Math.round(v)),brl:v=>BRL(v),dec:v=>v.toLocaleString("pt-BR",{maximumFractionDigits:1}),pct:v=>v.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%"};
 const dvNum=(k,v,f="n")=>v==null?`<span class="num">—</span>`:`<span class="num" data-nk="${k}" data-v="${v}" data-f="${f}">${DV_FMT[f](v)}</span>`;
 
 function dvGrafico(lst,dias){
@@ -102,18 +102,18 @@ function dvGrafico(lst,dias){
     <div class="dvplot">${ticks.map(v=>`<div class="dvtick" style="bottom:${v/topo*100}%"><span class="num">${v}</span></div>`).join("")}
       <div class="dvcols">${cols}</div></div></figure>`; }
 
-/* ---- animações: antes de redesenhar, guarda o que está na tela; depois, cada peça parte de onde estava.
+/* ---- animações (Devoluções e Ads): antes de redesenhar, guarda o que está na tela; depois, cada peça parte de onde estava.
    Redesenho sem mudança não anima nada. Com "reduzir movimento" ligado no sistema, tudo aparece pronto. ---- */
 let DV_FOTO=null;
 const DV_EASE="cubic-bezier(.22,.8,.24,1)";
 const dvParado=()=>matchMedia("(prefers-reduced-motion: reduce)").matches||!Element.prototype.animate;
-function dvFoto(){
-  const pg=document.querySelector(".dvpg:not(.esq)"); DV_FOTO=null; if(!pg||dvParado()) return;
+function dvFoto(tela){
+  const pg=document.querySelector(`.dvpg[data-pg="${tela}"]:not(.esq)`); DV_FOTO=null; if(!pg||dvParado()) return;
   const m=(sel,k,f)=>new Map([...pg.querySelectorAll(sel)].map(e=>[e.dataset[k],f(e)]));
-  const plot=pg.querySelector(".dvcols")?.clientHeight||1, tb=pg.querySelector(".dvt tbody")?.getBoundingClientRect().top||0;
+  const plot=pg.querySelector(".dvcols")?.clientHeight||1, tb=pg.querySelector("[data-lista] tbody")?.getBoundingClientRect().top||0;
   DV_FOTO={num:m("[data-nk]","nk",e=>e._v??+e.dataset.v), bar:m("[data-b]","b",e=>e.offsetHeight/plot*100), larg:m("[data-w]","w",e=>e.offsetWidth/(e.parentNode.offsetWidth||1)*100),
     seg:new Map([...pg.querySelectorAll(".seg")].map(g=>{ const t=g.querySelector(".dvthumb")||g.querySelector('[aria-pressed="true"]'), a=g.getBoundingClientRect(), r=t?.getBoundingClientRect(); return [g.getAttribute("aria-label"),r&&{x:r.left-a.left,y:r.top-a.top,w:r.width}]; })),
-    lin:m(".dvrow","o",e=>e.getBoundingClientRect().top-tb), aberto:pg.querySelector(".dvrow.on")?.dataset.o||null, busca:document.activeElement?.id==="dvQ"}; }
+    lin:m("[data-ln]","ln",e=>e.getBoundingClientRect().top-tb), aberto:pg.querySelector(".dvrow.on")?.dataset.o||null, busca:!!document.activeElement?.closest?.(".busca2")}; }
 function dvAnimar(){
   const pg=document.querySelector(".dvpg:not(.esq)"), F=DV_FOTO; DV_FOTO=null; if(!pg||dvParado()) return;
   const an=(e,de,para,o)=>e.animate([de,para],{duration:620,easing:DV_EASE,fill:"backwards",...o});
@@ -134,10 +134,10 @@ function dvAnimar(){
     an(p,{color:"#5B6970"},{color:"#F7F4EF"},{duration:200});
     an(t,cs(a),cs(b),{duration:340,fill:"both"}).onfinish=()=>{ t.remove(); g.classList.remove("mov"); }; });
   /* linhas: as que continuam deslizam para o novo lugar, as novas aparecem; a busca por texto não anima */
-  const L=[...pg.querySelectorAll(".dvrow")], ids=[...F.lin.keys()];
-  if(!F.busca&&(L.length!==ids.length||L.some((e,i)=>e.dataset.o!==ids[i]))){ const tb=pg.querySelector(".dvt tbody").getBoundingClientRect().top;
+  const L=[...pg.querySelectorAll("[data-ln]")], ids=[...F.lin.keys()];
+  if(!F.busca&&(L.length!==ids.length||L.some((e,i)=>e.dataset.ln!==ids[i]))){ const tb=pg.querySelector("[data-lista] tbody").getBoundingClientRect().top;
     const top=L.map(e=>e.getBoundingClientRect().top-tb);
-    L.forEach((e,i)=>{ const a=F.lin.get(e.dataset.o); if(a==null) an(e,{opacity:0},{opacity:1},{duration:260,delay:Math.min(i,10)*18}); else if(Math.abs(a-top[i])>1) an(e,{transform:`translateY(${a-top[i]}px)`},{transform:"none"},{duration:380}); }); }
+    L.forEach((e,i)=>{ const a=F.lin.get(e.dataset.ln); if(a==null) an(e,{opacity:0},{opacity:1},{duration:260,delay:Math.min(i,10)*18}); else if(Math.abs(a-top[i])>1) an(e,{transform:`translateY(${a-top[i]}px)`},{transform:"none"},{duration:380}); }); }
   /* detalhe do pedido abre empurrando as linhas de baixo */
   const on=pg.querySelector(".dvrow.on"); if(on&&on.dataset.o!==F.aberto){ const d=pg.querySelector(".dvabre"); an(d,{height:"0px",opacity:0},{height:d.scrollHeight+"px",opacity:1},{duration:340}); an(on.querySelector(".dvchev"),{transform:"rotate(0)"},{transform:"rotate(180deg)"},{duration:340}); }
 }
@@ -148,9 +148,9 @@ function dvAbrir(o){
   const op={duration:200,easing:DV_EASE,fill:"forwards"}; d.animate([{height:d.offsetHeight+"px",opacity:1},{height:"0px",opacity:0}],op);
   document.querySelector(".dvrow.on .dvchev")?.animate([{transform:"rotate(180deg)"},{transform:"rotate(0)"}],op); setTimeout(fim,200); }
 
-function gDevol(){ dvFoto(); return dvTela(); }
+function gDevol(){ dvFoto("devolucoes"); return dvTela(); }
 function dvTela(){
-  const pag=(h,cls="",at="")=>`<div class="dvpg ${cls}" ${at}>${h}</div>`;
+  const pag=(h,cls="",at="")=>`<div class="dvpg ${cls}" data-pg="devolucoes" ${at}>${h}</div>`;
   const hdr=`<div class="hdr"><div><span class="eyebrow">Mercado Livre · Full</span><h1>Devoluções</h1></div>
     <div class="acts">${DB.dv?.dev_sync?`<span class="muted">Atualizado ${dvHora(DB.dv.dev_sync)}</span>`:""}<button class="btn ${DB.dvSync?"dvgira":""}" data-act="dv-sync" ${DB.dvSync?"disabled":""}>${DB.dvSync?"Sincronizando…":"Sincronizar devoluções"}</button></div></div>`;
   if(!DB.dv&&!DB.dvErro){ dvCarregar(); return pag(hdr+`<p class="muted" role="status">Carregando devoluções…</p><div class="dvbento" aria-hidden="true"><div class="dvb dvtaxa"></div><div class="dvb dvdest"></div><div class="dvb"></div><div class="dvb"></div></div><div class="dvb dvesq" aria-hidden="true"></div>`,"esq"); }
@@ -181,7 +181,7 @@ function dvTela(){
   const PER=[[15,"15 dias"],[30,"30 dias"],[60,"60 dias"],[90,"90 dias"],[180,"180 dias"]];
   const linhas=pg.map(r=>{ const k=dvCat(r), aberto=DB.dvOpen===r.order_id;
     const dd=r.venda_em&&r.devol_em?Math.round((Date.parse(r.devol_em)-Date.parse(r.venda_em))/864e5):null;
-    return `<tr class="dvrow ${aberto?"on":""}" data-act="dv-open" data-o="${esc(r.order_id)}" tabindex="0" aria-expanded="${aberto}">
+    return `<tr class="dvrow ${aberto?"on":""}" data-act="dv-open" data-o="${esc(r.order_id)}" data-ln="${esc(r.order_id)}" tabindex="0" aria-expanded="${aberto}">
       <td class="mono">${esc(r.order_id)}${r.origem==="mediacao"||r.mediacao_id?`<div><span class="tag dv-and">mediação</span></div>`:""}${dvRep(r)?`<div><span class="tag dv-rep">afeta reputação</span></div>`:""}</td>
       <td><div class="dvtit">${esc(r.titulo||"—")}</div>${r.sku?`<span class="t2">SKU ${esc(r.sku)}</span>`:""}</td>
       <td class="num">${dvData(r.venda_em)}</td><td class="num">${dvData(r.devol_em)}${dd!==null?`<div class="t2">${dd} dia${dd===1?"":"s"} depois</div>`:""}</td>
@@ -225,7 +225,7 @@ function dvTela(){
     <div class="panel dvb"><div class="phd"><h3>Vendas devolvidas</h3></div>
       <div class="fbar"><div class="busca2"><span aria-hidden="true">${LUPA}</span><input class="inp" id="dvQ" placeholder="Buscar pedido, produto ou SKU" value="${esc(DB.dvQ||"")}" autocomplete="off"></div>
         <div class="seg" role="group" aria-label="Filtrar devoluções">${[["todas","Todas",todos.length],["full","Voltou ao Full",cnt("full").length],["loja","Nosso estoque",cnt("loja").length],["nao","Não entregues",cnt("nao").length],["and","Em andamento",cnt("and").length],["sem","Sem retorno",cnt("sem").length],["rep","Afetam reputação",repL.length]].filter(([k,,n])=>k==="todas"||n).map(([k,t,n])=>`<button aria-pressed="${filtro===k}" data-act="dv-f" data-f="${k}">${t} <small>${n}</small></button>`).join("")}</div></div>
-      <div class="tbox"><table class="t dvt"><thead><tr><th>Pedido</th><th>Produto</th><th>Venda</th><th>Devolução</th><th>Destino</th><th>Situação</th><th>Favorecido</th><th class="r">Qtd</th><th class="r">Valor</th><th class="r" title="Tarifa de devolução + tarifas da venda não estornadas">Custo ML</th><th></th></tr></thead>
+      <div class="tbox"><table class="t dvt" data-lista><thead><tr><th>Pedido</th><th>Produto</th><th>Venda</th><th>Devolução</th><th>Destino</th><th>Situação</th><th>Favorecido</th><th class="r">Qtd</th><th class="r">Valor</th><th class="r" title="Tarifa de devolução + tarifas da venda não estornadas">Custo ML</th><th></th></tr></thead>
       <tbody>${linhas||`<tr><td colspan="11" class="muted">Nenhuma devolução encontrada.</td></tr>`}</tbody></table></div>${P.html}
 </div>
     <div class="panel dvb"><div class="phd"><h3>Disponível para retirada no Full</h3><span class="muted">${n0(ret.reduce((t,x)=>t+x.q,0))} peças</span></div>
