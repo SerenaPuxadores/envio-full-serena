@@ -45,7 +45,7 @@ function gAds(){ dvFoto("ads"); return adsTela(); }
 function adsTela(){
   const pag=(h,cls="",at="")=>`<div class="dvpg ${cls}" data-pg="ads" ${at}>${h}</div>`;
   const busy=DB.adsAtualizando;
-  const hdr=`<div class="hdr"><div><span class="eyebrow">Mercado Livre · Mercado Ads</span><h1>Análise de Ads</h1></div>
+  const hdr=`<div class="hdr"><div><span class="eyebrow">Mercado Livre · Mercado Ads</span><h1>Mercado Ads</h1></div>
     <div class="acts">${DB.ads?.em?`<span class="muted">Atualizado ${dvHora(DB.ads.em)}</span>`:""}<button class="btn ${busy?"dvgira":""}" data-act="ads-sync" ${busy?"disabled":""}>${busy?"Atualizando…":"Atualizar do Mercado Livre"}</button></div></div>`;
   if(!DB.ads&&!DB.adsErro){ adsCarregar(); return pag(hdr+`<p class="muted" role="status">Buscando os anúncios no Mercado Ads… a primeira consulta do período leva alguns segundos.</p><div class="dvbento" aria-hidden="true"><div class="dvb dvtaxa"></div><div class="dvb dvdest"></div><div class="dvb"></div><div class="dvb"></div></div><div class="dvb dvesq" aria-hidden="true"></div>`,"esq"); }
   if(DB.adsErro) return pag(hdr+`<div class="note warn"><span>${esc(DB.adsErro)}</span></div>`,"esq");

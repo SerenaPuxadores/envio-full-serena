@@ -350,3 +350,5 @@ body.comscan #toast{bottom:96px}
 }
 @media (prefers-reduced-motion:reduce){.dvpg.busy .dvb{opacity:.5}.dvtip,.dvbar{transition:none}}
 @keyframes dvbusy{to{opacity:.5}}@keyframes dvesq{to{opacity:.5}}@keyframes dvgira{to{transform:rotate(360deg)}}
+/* menu: grupo Marketing */
+.navg>span{display:block;padding:10px 12px 6px;font-family:var(--display);font-weight:700;font-size:14px;color:var(--gold)}.navg>div{display:flex;flex-direction:column;gap:2px;margin-left:12px;padding-left:8px;border-left:1.5px solid #ffffff2b}.navg a.navb{text-decoration:none}

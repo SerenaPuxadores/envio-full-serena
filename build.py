@@ -39,3 +39,6 @@ html = f'''<!DOCTYPE html>
 '''
 open('public/index.html', 'w').write(html)
 print('public/index.html', len(html), 'bytes')
+# Marketing (Precificação, Promoções e Histórico): página própria, mesmo login
+open('public/marketing.html', 'w').write(open(S + 'marketing.html').read())
+print('public/marketing.html', os.path.getsize('public/marketing.html'), 'bytes')
