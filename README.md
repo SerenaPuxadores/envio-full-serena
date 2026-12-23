@@ -8,7 +8,7 @@ Preparação de envios para o Full do Mercado Livre: importação das etiquetas 
 - `build.py` — junta `src/` em `public/index.html` (`python3 build.py`)
 - `public/` — o que a Vercel publica (HTML, logos, ícone, som)
 - `src/marketing.html` — Marketing do Mercado Livre (Precificação, Promoções e Histórico), página própria em `/marketing.html`, mesmo login
-- `supabase/functions/full-precos/` — API do Marketing: sincroniza a cada 5 min e grava preço no Mercado Livre (tabelas `full_pr_*`)
+- `supabase/functions/full-precos/` — API do Marketing: sincroniza a cada 5 min e grava preço no Mercado Livre (tabelas `full_pr_*`); `casa.ts` relaciona o anúncio com o produto do sistema pela descrição
 - `supabase/functions/full-api/` — Edge Function da API (projeto Supabase do Picking, tabelas `full_*`)
 
 ## Publicação

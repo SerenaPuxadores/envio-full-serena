@@ -3,6 +3,7 @@
 // Toda gravação relê o anúncio antes, respeita a margem mínima ao baixar e fica registrada em full_pr_hist.
 // Tabelas full_pr_*. Publicar com verify_jwt = false (autenticação própria: x-full-token ou x-full-int).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { relacionar } from "./casa.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, x-full-token, authorization, apikey", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -204,8 +205,8 @@ async function sPromo(a: Any, cfg: Any, e: Any) {
 }
 async function sCustos(e: Any) { // custos do Painel de Envios (outro projeto); se falhar, fica a última cópia
   const [u, k] = await Promise.all([segredo("envios_url"), segredo("envios_key")]); if (!u || !k) return; const l: Any[] = [];
-  for (let off = 0; ; off += 1000) { const r = await fetch(`${u}/rest/v1/product_costs?select=code,cost_price&order=code&limit=1000&offset=${off}`, { headers: { apikey: k } }); if (!r.ok) throw new Error(`Painel de Envios respondeu ${r.status}`); const j = await r.json(); l.push(...j); if (j.length < 1000) break; }
-  if (l.length < 1000) throw new Error("Painel de Envios devolveu poucos custos"); await grava("full_pr_custo", l.map((x) => ({ cod: String(x.code).trim(), c: +x.cost_price || null })), "cod"); e.custos = agora(); e.ncustos = l.length;
+  for (let off = 0; ; off += 1000) { const r = await fetch(`${u}/rest/v1/product_costs?select=code,cost_price,description&order=code&limit=1000&offset=${off}`, { headers: { apikey: k } }); if (!r.ok) throw new Error(`Painel de Envios respondeu ${r.status}`); const j = await r.json(); l.push(...j); if (j.length < 1000) break; }
+  if (l.length < 1000) throw new Error("Painel de Envios devolveu poucos custos"); await grava("full_pr_custo", l.map((x) => ({ cod: String(x.code).trim(), c: +x.cost_price || null, ds: x.description || null })), "cod"); e.custos = agora(); e.ncustos = l.length; e.custos_ds = true;
 }
 async function sTaxas(a: Any, cfg: Any, e: Any) {
   const cats = [...new Set((await todas((x, y) => db.from("full_pr_item").select("cat").not("cat", "is", null).order("i").range(x, y))).map((x: Any) => x.cat))], tx: Any = { ...cfg.taxas };
@@ -222,7 +223,7 @@ async function sincroniza() {
   try {
     const a = await mlToken();
     await faz("vendas", () => sVendas(a, e, t0 + 60000));
-    if (velho("custos", 24 * H)) await faz("custos", () => sCustos(e));
+    if (velho("custos", 24 * H) || !e.custos_ds) await faz("custos", () => sCustos(e));
     if (velho("lista", H)) await faz("lista", () => sLista(a, e));
     e.vez = ((e.vez || 0) + 1) % 2; const grupo = [async () => { await faz("itens", () => sItens(a, e, fim - 5000)); await faz("peso", () => sPeso(a, fim - 5000)); }, async () => { await faz("promo", () => sPromo(a, cfg, e)); await faz("visitas", () => sVisitas(a, e)); }];
     if (e.vez) grupo.reverse(); await grupo[0](); if (NC < 200) await grupo[1]();
@@ -233,29 +234,56 @@ async function sincroniza() {
   return { feito, erros, limite: LIM, ms: Date.now() - t0 };
 }
 
+// ===== Anúncio × produto do sistema =====
+// ordem: escolha feita na tela (full_pr_vinc) > Vínculos do Full > SKU do anúncio > código de barras > descrição
+async function relaciona() {
+  const [cs, pr, its] = await Promise.all([todas((x, y) => db.from("full_pr_custo").select("cod,ds").not("ds", "is", null).order("cod").range(x, y)), todas((x, y) => db.from("products").select("id,ds:data->>name").order("id").range(x, y)),
+    todas((x, y) => db.from("full_pr_item").select("i,t,b,cod,fl").not("t", "is", null).order("i").range(x, y))]);
+  const tem = new Set(cs.map((x: Any) => x.cod)), ps = [...cs, ...pr.filter((x: Any) => x.ds && !tem.has(String(x.id))).map((x: Any) => ({ cod: String(x.id), ds: x.ds }))];
+  const r = relacionar(ps, its.map((x: Any) => ({ i: x.i, t: x.t, b: x.b, cod: x.cod, fixo: x.fl }))); let mudou = 0; const n: Any = {};
+  const l = r.map(({ i, ...rel }) => { n[rel.st] = (n[rel.st] || 0) + 1; if (rel.st === "ok" || rel.st === "misto") rel.sg = []; return { i, rel }; });
+  for (let k = 0; k < l.length; k += 700) mudou += await q(db.rpc("full_pr_rel_grava", { l: l.slice(k, k + 700) })) || 0;
+  return { produtos: ps.length, anuncios: its.length, ...n, mudou };
+}
+async function vincDe(ids?: string[]) { const m = new Map<string, Any>(); const l = ids ? await q(db.from("full_pr_vinc").select("i,cod,m").in("i", ids)) : await todas((x, y) => db.from("full_pr_vinc").select("i,cod,m").order("i").range(x, y)); for (const x of l) m.set(x.i, x); return m; }
+// aplica a escolha final no anúncio; org = de onde veio o código
+function liga(x: Any, V: Map<string, Any>) { const v = V.get(x.i), r = x.rel || {}; if (v) { x.cod = v.cod; x.m = v.m; x.org = "man"; } else if (x.cod) x.org = x.fl ? "full" : "sku"; else if (r.st === "auto" && r.sg?.[0]) { x.cod = r.sg[0].cod; x.org = "desc"; } x.cf = !v && (r.st === "dif" || r.st === "talvez"); return x; }
+
 // ===== Dados para a tela =====
-async function custosDe(cods: string[]) { const m = new Map<string, number>(), l = [...new Set(cods.filter(Boolean))]; for (let k = 0; k < l.length; k += 300) for (const x of await q(db.from("full_pr_custo").select("cod,c").in("cod", l.slice(k, k + 300)))) if (+x.c > 0) m.set(x.cod, +x.c); return m; }
+async function custosDe(cods: string[], ds?: Map<string, string>) { const m = new Map<string, number>(), l = [...new Set(cods.filter(Boolean))]; for (let k = 0; k < l.length; k += 300) for (const x of await q(db.from("full_pr_custo").select(ds ? "cod,c,ds" : "cod,c").in("cod", l.slice(k, k + 300)))) { if (+x.c > 0) m.set(x.cod, +x.c); if (ds && x.ds) ds.set(x.cod, x.ds); } return m; }
 async function dados() {
   const de = diaBR(Date.now() - 59 * 24 * H).slice(0, 10) + "T03:00:00Z";
-  const [cfg, its, vs, hist] = await Promise.all([q(db.from("full_pr_cfg").select("*").eq("id", 1).single()),
-    todas((x, y) => db.from("full_pr_item").select("i,t,b,cat,pr,st,fl,sku,cod,m,p,po,d,w,fr_ok,vi,ad,q,mg,mn").not("t", "is", null).order("i").range(x, y)),
+  const [cfg, its, vs, hist, V] = await Promise.all([q(db.from("full_pr_cfg").select("*").eq("id", 1).single()),
+    todas((x, y) => db.from("full_pr_item").select("i,t,b,cat,pr,st,fl,sku,cod,m,p,po,d,w,fr_ok,vi,ad,q,mg,mn,rel").not("t", "is", null).order("i").range(x, y)),
     todas((x, y) => db.from("full_pr_venda").select("o,i,g,sid,dt,t,q,q0,u,fee,f,fl").gte("dt", de).order("dt", { ascending: false }).order("o").order("i").range(x, y)),
-    q(db.from("full_pr_hist").select("id,em,por,i,k,antes,depois,m,origem,lote,dados").is("desfeito_em", null).order("em", { ascending: false }).limit(300))]);
-  const cs = await custosDe(its.map((x: Any) => x.cod)), I = new Map<string, Any>(its.map((x: Any) => [x.i, x])), v30: Any = {}, d30 = diaBR(Date.now() - 29 * 24 * H).slice(0, 10);
+    q(db.from("full_pr_hist").select("id,em,por,i,k,antes,depois,m,origem,lote,dados").is("desfeito_em", null).order("em", { ascending: false }).limit(300)), vincDe()]);
+  its.forEach((x: Any) => liga(x, V));
+  const ds = new Map<string, string>(), cs = await custosDe(its.flatMap((x: Any) => [x.cod, ...(x.cf ? x.rel.sg.map((y: Any) => y.cod) : [])]), ds), I = new Map<string, Any>(its.map((x: Any) => [x.i, x])), v30: Any = {}, d30 = diaBR(Date.now() - 29 * 24 * H).slice(0, 10);
   // frete: um por envio, dividido entre os produtos da compra pelo frete de tabela de cada um
   const S = new Map<string, number>(), F = new Map<string, Map<string, number>>();
   for (const v of vs) { v.pe = (frete(I.get(v.i)?.w ?? 300, +v.u) ?? FR[8][faixa(+v.u)]) * v.q0; if (!v.q && !v.q0) continue; S.set(v.g, (S.get(v.g) || 0) + v.pe); if (!F.has(v.g)) F.set(v.g, new Map()); F.get(v.g)!.set(v.sid || v.o, +v.f || 0); }
   const vd: Any[] = [];
   for (const v of vs) { if (v.q <= 0) continue; const d = diaBR(v.dt), x = I.get(v.i), c = x && cs.get(x.cod); if (d.slice(0, 10) >= d30) v30[v.i] = (v30[v.i] || 0) + v.q; const tot = [...F.get(v.g)!.values()].reduce((a, b) => a + b, 0);
     vd.push([v.o, v.g, d.slice(0, 10), d.slice(11, 16), v.i, v.q, +v.u, cent(+v.fee * v.q), cent(tot * v.pe / (S.get(v.g) || 1)), c ? cent(c * x.m * v.q) : null, v.fl ? 1 : 0, v.q !== v.q0 ? 1 : 0, x?.cod ? 0 : 1, v.t]); }
-  const an = its.map((x: Any) => ({ i: x.i, t: x.t, b: x.b, cat: x.cat, pr: x.pr ? 1 : 0, st: x.st, fl: x.fl ? 1 : 0, sku: x.sku || x.cod || "", cod: x.cod, m: x.m, p: +x.p, po: x.po == null ? null : +x.po, d: x.d, w: x.w, c: x.fr_ok === false || x.w == null ? null : cs.get(x.cod) ?? null, nf: x.fr_ok === false || x.w == null ? 1 : 0, vi: x.vi, ad: x.ad, v: v30[x.i] || 0, q: (x.q || []).filter((y: Any) => y.st === "candidate"), qa: (x.q || []).filter((y: Any) => y.st === "started").map((y: Any) => y.k), mt: x.mg != null || x.mn != null ? { mg: +(x.mg ?? cfg.mg), mn: +(x.mn ?? cfg.mn) } : null }));
+  const an = its.map((x: Any) => ({ i: x.i, t: x.t, b: x.b, cat: x.cat, pr: x.pr ? 1 : 0, st: x.st, fl: x.fl ? 1 : 0, sku: x.sku || x.cod || "", cod: x.cod, m: x.m, p: +x.p, po: x.po == null ? null : +x.po, d: x.d, w: x.w, c: x.fr_ok === false || x.w == null ? null : cs.get(x.cod) ?? null, nf: x.fr_ok === false || x.w == null ? 1 : 0, vi: x.vi, ad: x.ad, v: v30[x.i] || 0, org: x.org, ds: ds.get(x.cod) || null, rel: x.cf ? { st: x.rel.st, mot: x.rel.mot, certo: x.rel.certo, sg: x.rel.sg.map((y: Any) => ({ ...y, c: cs.get(y.cod) ?? null })) } : !x.cod && x.rel?.st === "misto" ? { st: "misto", sg: [] } : null, q: (x.q || []).filter((y: Any) => y.st === "candidate"), qa: (x.q || []).filter((y: Any) => y.st === "started").map((y: Any) => y.k), mt: x.mg != null || x.mn != null ? { mg: +(x.mg ?? cfg.mg), mn: +(x.mn ?? cfg.mn) } : null }));
   const e = cfg.estado || {};
   return { an, vd, camp: cfg.camp, taxas: cfg.taxas, hist, cfg: { mg: +cfg.mg, mn: +cfg.mn, im: +cfg.im, regras: cfg.regras, promo_ok: cfg.promo_ok }, st: { ult: e.ult, vendas: e.vendas_ate, itens: e.itens, visitas: e.visitas, ads: e.ads, promo: e.promo, custos: e.custos, pronto: !!e.bf_ok, erros: e.erros || [] } };
 }
 
+async function vincula(me: Any, l: Any[]) {
+  must(Array.isArray(l) && l.length && l.length <= 200, "Envie de 1 a 200 anúncios."); const ds = new Map<string, string>(), cs = await custosDe(l.map((x) => String(x.cod || "").trim()), ds), r: Any[] = [];
+  // produto novo, ainda sem custo no Painel de Envios: vale o cadastro do Picking
+  const falta = [...new Set(l.map((x) => String(x.cod || "").trim()))].filter((c) => c && !ds.has(c) && !cs.has(c)); if (falta.length) for (const p of await q(db.from("products").select("id,ds:data->>name").in("id", falta))) ds.set(String(p.id), p.ds || "");
+  const g = l.map((x) => { const cod = String(x.cod || "").trim(), m = Math.round(+x.m || 1); must(ds.has(cod) || cs.has(cod), `Código ${cod || "vazio"} não encontrado no sistema.`); must(m >= 1 && m <= 500, "Quantidade de peças inválida."); r.push({ i: String(x.i), cod, m, c: cs.get(cod) ?? null, ds: ds.get(cod) || null }); return { i: String(x.i), cod, m, por: me.nome || me.login, em: agora() }; });
+  await grava("full_pr_vinc", g, "i"); return { r };
+}
+async function busca(t: string) { const w = String(t || "").replace(/[%_,()*\\]/g, " ").trim().split(/\s+/).filter(Boolean).slice(0, 6); if (!w.length) return { r: [] };
+  if (w.length === 1 && /^\d{4,6}$/.test(w[0])) return { r: await q(db.from("full_pr_custo").select("cod,ds,c").eq("cod", w[0])) };
+  let c = db.from("full_pr_custo").select("cod,ds,c"); for (const x of w) c = c.ilike("ds", `%${x}%`); return { r: await q(c.order("ds").limit(12)) }; }
+
 // ===== Gravação no Mercado Livre =====
 async function mudaPreco(a: Any, cfg: Any, me: Any, i: string, de: number, pa: number, o: { origem: string; lote: string | null; livre?: boolean }) {
-  const x = await q(db.from("full_pr_item").select("*").eq("i", i).maybeSingle()); must(x, "Anúncio não encontrado.");
+  const x = await q(db.from("full_pr_item").select("*").eq("i", i).maybeSingle()); must(x, "Anúncio não encontrado."); liga(x, await vincDe([i]));
   pa = cent(+pa); must(pa > 0 && pa < 100000, "Preço inválido.");
   const L = await mlGet(a, `/items/${i}?attributes=id,price,original_price,status`); must(L, "O Mercado Livre não respondeu. Tente de novo.");
   if (Math.abs(+L.price - +de) > .004) { await q(db.from("full_pr_item").update({ p: L.price, po: L.original_price ?? null }).eq("i", i)); throw new Erro(`O preço mudou no Mercado Livre: agora é R$ ${(+L.price).toFixed(2).replace(".", ",")}.`, 409); }
@@ -271,7 +299,7 @@ async function mudaPreco(a: Any, cfg: Any, me: Any, i: string, de: number, pa: n
   return { i, p: pa, ...h };
 }
 async function entraPromo(a: Any, cfg: Any, me: Any, i: string, k: string, p: number) {
-  const x = await q(db.from("full_pr_item").select("*").eq("i", i).maybeSingle()); must(x, "Anúncio não encontrado.");
+  const x = await q(db.from("full_pr_item").select("*").eq("i", i).maybeSingle()); must(x, "Anúncio não encontrado."); liga(x, await vincDe([i]));
   const j = await mlGet(a, `/seller-promotions/items/${i}?app_version=v2`); must(Array.isArray(j), "O Mercado Livre não respondeu. Tente de novo.");
   const P = j.find((y: Any) => (y.id || y.type) === k && y.status === "candidate"); must(P, "O convite não está mais disponível.", 409); const y = linhaPromo(P); p = cent(+p);
   must(["SMART", "DEAL"].includes(P.type), "Este tipo de promoção ainda não entra pelo painel. Use a central do Mercado Livre.");
@@ -307,12 +335,14 @@ Deno.serve(async (req) => {
   try {
     const b = await req.json().catch(() => ({})), op = String(b.op || "");
     const int = req.headers.get("x-full-int"); // chave interna do banco: só sincroniza ou lê
-    if (int) { const a = await q(db.from("full_ml_auth").select("cron_token").eq("id", 1).maybeSingle()); must(a?.cron_token && int === a.cron_token && ["cron", "dados"].includes(op), "Não autorizado.", 401); return out(op === "cron" ? await sincroniza() : await dados()); }
+    if (int) { const a = await q(db.from("full_ml_auth").select("cron_token").eq("id", 1).maybeSingle()); must(a?.cron_token && int === a.cron_token && ["cron", "dados", "relaciona"].includes(op), "Não autorizado.", 401); return out(op === "cron" ? await sincroniza() : op === "relaciona" ? await relaciona() : await dados()); }
     const me = await quem(req); must(me, "Sessão expirada. Entre de novo.", 401); must(me!.role === "gestor", "Só o gestor acessa este módulo.", 403);
     if (op === "dados") return out(await dados());
     if (op === "cfg") { const mg = pct(b.mg, .6, "Margem desejada"), mn = pct(b.mn, .6, "Margem mínima"), im = pct(b.im, .5, "Porcentagem de impostos"); must(mn <= mg, "A mínima não pode passar da desejada."); await q(db.from("full_pr_cfg").update({ mg, mn, im }).eq("id", 1)); return out({ ok: true }); }
     if (op === "metas") { const ids = (b.ids || []).map(String).slice(0, 5000); let v: Any = { mg: null, mn: null }; if (b.mg != null) { v = { mg: pct(b.mg, .6, "Margem desejada"), mn: pct(b.mn, .6, "Margem mínima") }; must(v.mn <= v.mg, "A mínima não pode passar da desejada."); } for (let k = 0; k < ids.length; k += 200) await q(db.from("full_pr_item").update(v).in("i", ids.slice(k, k + 200))); return out({ ok: true }); }
     if (op === "regras") { must(Array.isArray(b.regras) && JSON.stringify(b.regras).length < 60000, "Regras inválidas."); await q(db.from("full_pr_cfg").update({ regras: b.regras.slice(0, 30) }).eq("id", 1)); return out({ ok: true }); }
+    if (op === "vincular") return out(await vincula(me, b.itens));
+    if (op === "buscar") return out(await busca(b.t));
     if (op === "agente") return out(await agente(b.messages));
     const cfg = await q(db.from("full_pr_cfg").select("*").eq("id", 1).single());
     if (op === "preco") { const l = b.itens; must(Array.isArray(l) && l.length && l.length <= 10, "Envie de 1 a 10 anúncios."); const a = await mlToken(); return out(await varias(l, (x) => mudaPreco(a, cfg, me, String(x.i), +x.de, +x.pa, { origem: String(b.origem || "Preços").slice(0, 40), lote: b.lote ? String(b.lote).slice(0, 40) : null }))); }
