@@ -1,12 +1,14 @@
 /* ===== GESTOR ===== */
-const TABS=[["envios","Envios"],["estoque","Estoque Full"],["devolucoes","Devoluções"],["ads","Ads"],["faturamento","Faturamento"],["vinculos","Vínculos"],["usuarios","Usuários"]];
+const TABS=[["envios","Envios"],["estoque","Estoque Full"],["devolucoes","Devoluções"],["ads","Mercado Ads"],["faturamento","Faturamento"],["vinculos","Vínculos"],["usuarios","Usuários"]];
 function allAnuncios(){ return [...new Map(DB.envios.flatMap(e=>e.anuncios).map(a=>[a.inv,a])).values()]; }
 function renderGestor(){
   const pend=allAnuncios().filter(a=>!V(a.inv).cod).length;
   $("#app").innerHTML=`<div class="ad"><nav aria-label="Seções">
     <div style="padding:0 8px;display:flex;flex-direction:column;gap:8px"><img src="${LOGO.escuro}" alt="Serena Puxadores" style="width:150px;height:auto;display:block"><small style="font-family:var(--display);font-weight:700;letter-spacing:.2em;text-transform:uppercase;font-size:10px;color:var(--gold)">Gestão Envios Full</small></div>
     <div style="display:flex;flex-direction:column;gap:4px">${(ROLE()==="financeiro"?TABS.filter(t=>t[0]==="faturamento"):TABS).map(([k,l])=>{ const b=k==="vinculos"?pend:k==="envios"?DB.envios.filter(e=>e.status==="rascunho").length:k==="faturamento"?(DB.fat||[]).filter(r=>fatGrupo(r)==="ok").length:0;
-      return `<button class="navb" data-act="tab" data-t="${k}" aria-current="${DB.tab===k?"page":"false"}"><span>${l}</span>${b?`<span class="badge">${b}</span>`:""}</button>`; }).join("")}</div>
+      const bt=`<button class="navb" data-act="tab" data-t="${k}" aria-current="${DB.tab===k?"page":"false"}"><span>${l}</span>${b?`<span class="badge">${b}</span>`:""}</button>`;
+      /* grupo Marketing: Mercado Ads é aba daqui; as outras telas ficam em /marketing.html (mesmo login) */
+      return k!=="ads"?bt:`<div class="navg" role="group" aria-label="Marketing"><span>Marketing</span><div>${bt}${[["precificacao","Precificação"],["promocoes","Promoções"],["historico","Histórico"]].map(([h,n])=>`<a class="navb" href="/marketing.html#${h}">${n}</a>`).join("")}</div></div>`; }).join("")}</div>
     <div class="navfoot">${ROLE()==="financeiro"?"":`<button class="navlink" data-act="to-exp">Abrir app da expedição</button>`}<button class="navlink" data-act="logout">Sair</button></div>
   </nav><main>${DB.tab==="vinculos"?gVinc():DB.tab==="usuarios"?gUsers():DB.tab==="estoque"?gEstoque():DB.tab==="devolucoes"?gDevol():DB.tab==="ads"?gAds():DB.tab==="faturamento"?gFat():gEnvios()}</main></div>`;
 }
