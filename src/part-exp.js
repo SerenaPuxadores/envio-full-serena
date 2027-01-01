@@ -4,7 +4,7 @@ function xTop(sub,back){
   const me=DB.me;
   return `<div class="xtop">${back?`<button class="xbtn" data-act="home" aria-label="Voltar para a lista">← Envios</button>`:""}<img src="${LOGO.escuro}" alt="Serena Puxadores"><small>${sub}</small><span class="sp"></span>
   ${ROLE()==="gestor"?`<button class="xbtn" data-act="to-gestor" style="background:#F7F4EF;color:#0F3A4E;border:0">Painel do gestor</button>`:""}
-  <span class="who">${esc(nomeU(me))}</span>
+  ${borrarBtn("xbtn")}<span class="who">${esc(nomeU(me))}</span>
   <label style="color:#B7CAD4;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="snd" ${DB.mute?"":"checked"}> Som</label>
   <button class="xbtn" data-act="logout">Sair</button></div>`;
 }

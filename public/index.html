@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>/* celular da separação: sem zoom automático ao focar/desfocar o campo de bipe */ if(/^#s-/.test(location.hash)) document.querySelector('meta[name=viewport]').setAttribute("content","width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no");</script>
 <title>Envio Full · Serena</title>
+<script src="/borrar-dados.js"></script>
 <meta name="theme-color" content="#0F3A4E">
 <link rel="icon" type="image/png" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
@@ -524,6 +525,8 @@ const locOrd=cod=>{ const l=parseCode(locOf(cod)); return l?[String(typeof l.r==
 const nomeCod=cod=>prod(cod)?prod(cod).nome:`Código ${cod}`;
 const nomeU=u=>DB.users[u]?DB.users[u].nome:u;
 const ROLE=()=>DB.meObj?.role||"";
+/* modo gravação (borrar dados): só o gestor, que é o administrador daqui; o borrão fica em public/borrar-dados.js */
+const borrarBtn=c=>window.BorrarDados&&ROLE()==="gestor"?`<button class="${c}" type="button" data-borrar-botao title="Borrar dados">${BorrarDados.html}</button>`:"";
 const sepUsers=()=>Object.keys(DB.users).filter(u=>DB.users[u].ativo!==false);
 
 /* preferências locais (sessão, aba, som); os dados ficam no servidor */
@@ -774,7 +777,7 @@ function renderGestor(){
       const bt=`<button class="navb" data-act="tab" data-t="${k}" aria-current="${DB.tab===k?"page":"false"}"><span>${l}</span>${b?`<span class="badge">${b}</span>`:""}</button>`;
       /* grupo Marketing: Mercado Ads é aba daqui; as outras telas ficam em /marketing.html (mesmo login) */
       return k!=="ads"?bt:`<div class="navg" role="group" aria-label="Marketing"><span>Marketing</span><div>${bt}${[["precificacao","Precificação"],["promocoes","Promoções"],["historico","Histórico"]].map(([h,n])=>`<a class="navb" href="/marketing.html#${h}">${n}</a>`).join("")}</div></div>`; }).join("")}</div>
-    <div class="navfoot">${ROLE()==="financeiro"?"":`<button class="navlink" data-act="to-exp">Abrir app da expedição</button>`}<button class="navlink" data-act="logout">Sair</button></div>
+    <div class="navfoot">${borrarBtn("navlink")}${ROLE()==="financeiro"?"":`<button class="navlink" data-act="to-exp">Abrir app da expedição</button>`}<button class="navlink" data-act="logout">Sair</button></div>
   </nav><main>${DB.tab==="vinculos"?gVinc():DB.tab==="usuarios"?gUsers():DB.tab==="estoque"?gEstoque():DB.tab==="devolucoes"?gDevol():DB.tab==="ads"?gAds():DB.tab==="faturamento"?gFat():gEnvios()}</main></div>`;
 }
 const PER=[["todos","Todos"],["hoje","Hoje"],["7","7 dias"],["30","30 dias"],["mes","Este mês"],["custom","Personalizado"]];
@@ -1661,7 +1664,7 @@ function xTop(sub,back){
   const me=DB.me;
   return `<div class="xtop">${back?`<button class="xbtn" data-act="home" aria-label="Voltar para a lista">← Envios</button>`:""}<img src="${LOGO.escuro}" alt="Serena Puxadores"><small>${sub}</small><span class="sp"></span>
   ${ROLE()==="gestor"?`<button class="xbtn" data-act="to-gestor" style="background:#F7F4EF;color:#0F3A4E;border:0">Painel do gestor</button>`:""}
-  <span class="who">${esc(nomeU(me))}</span>
+  ${borrarBtn("xbtn")}<span class="who">${esc(nomeU(me))}</span>
   <label style="color:#B7CAD4;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="snd" ${DB.mute?"":"checked"}> Som</label>
   <button class="xbtn" data-act="logout">Sair</button></div>`;
 }
@@ -1909,7 +1912,7 @@ function lblScan(e,code){
 /* celular: #s-<token> (gerado no servidor, vale só para um envio e uma pessoa); sem login */
 function rota(){ const m=location.hash.match(/^#s-([\w-]+)/); DB.qr=m?m[1]:null; if(!m){ DB.mobile=null; DB.mobileU=null; } }
 rota();
-function render(){ render0(); try{ posRender(); }catch(x){} try{ if(DB.tab==="devolucoes"||DB.tab==="ads") dvAnimar(); }catch(x){} if(FOCUS==="anEdIn"){ const f=document.getElementById("anEdIn"); if(f){ f.focus(); f.select(); } } const m=document.querySelector(".mdl");
+function render(){ if(window.BorrarDados&&DB.meObj) BorrarDados.admin(ROLE()==="gestor"); render0(); try{ posRender(); }catch(x){} try{ if(DB.tab==="devolucoes"||DB.tab==="ads") dvAnimar(); }catch(x){} if(FOCUS==="anEdIn"){ const f=document.getElementById("anEdIn"); if(f){ f.focus(); f.select(); } } const m=document.querySelector(".mdl");
   if(DB.ajuda&&!DB.qr){ if(!m){ document.body.insertAdjacentHTML("beforeend",DB.ajuda==="cob"?cobAjudaHtml():ajudaHtml()); document.body.style.overflow="hidden"; const x=document.querySelector(".mdl .hbtn"); if(x) x.focus(); } }
   else if(m){ m.remove(); document.body.style.overflow=""; const h=document.querySelector('[data-act="ajuda"],[data-act="ajuda-cob"]'); if(h) h.focus(); } }
 document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&DB.edAn&&ev.target.id==="anEdIn"){ DB.edAn=null; render(); return; } if(!DB.ajuda) return; if(ev.key==="Escape"){ DB.ajuda=false; render(); }

@@ -9,7 +9,7 @@ function renderGestor(){
       const bt=`<button class="navb" data-act="tab" data-t="${k}" aria-current="${DB.tab===k?"page":"false"}"><span>${l}</span>${b?`<span class="badge">${b}</span>`:""}</button>`;
       /* grupo Marketing: Mercado Ads é aba daqui; as outras telas ficam em /marketing.html (mesmo login) */
       return k!=="ads"?bt:`<div class="navg" role="group" aria-label="Marketing"><span>Marketing</span><div>${bt}${[["precificacao","Precificação"],["promocoes","Promoções"],["historico","Histórico"]].map(([h,n])=>`<a class="navb" href="/marketing.html#${h}">${n}</a>`).join("")}</div></div>`; }).join("")}</div>
-    <div class="navfoot">${ROLE()==="financeiro"?"":`<button class="navlink" data-act="to-exp">Abrir app da expedição</button>`}<button class="navlink" data-act="logout">Sair</button></div>
+    <div class="navfoot">${borrarBtn("navlink")}${ROLE()==="financeiro"?"":`<button class="navlink" data-act="to-exp">Abrir app da expedição</button>`}<button class="navlink" data-act="logout">Sair</button></div>
   </nav><main>${DB.tab==="vinculos"?gVinc():DB.tab==="usuarios"?gUsers():DB.tab==="estoque"?gEstoque():DB.tab==="devolucoes"?gDevol():DB.tab==="ads"?gAds():DB.tab==="faturamento"?gFat():gEnvios()}</main></div>`;
 }
 const PER=[["todos","Todos"],["hoje","Hoje"],["7","7 dias"],["30","30 dias"],["mes","Este mês"],["custom","Personalizado"]];
