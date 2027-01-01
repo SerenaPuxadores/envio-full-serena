@@ -11,6 +11,8 @@ const locOrd=cod=>{ const l=parseCode(locOf(cod)); return l?[String(typeof l.r==
 const nomeCod=cod=>prod(cod)?prod(cod).nome:`Código ${cod}`;
 const nomeU=u=>DB.users[u]?DB.users[u].nome:u;
 const ROLE=()=>DB.meObj?.role||"";
+/* modo gravação (borrar dados): só o gestor, que é o administrador daqui; o borrão fica em public/borrar-dados.js */
+const borrarBtn=c=>window.BorrarDados&&ROLE()==="gestor"?`<button class="${c}" type="button" data-borrar-botao title="Borrar dados">${BorrarDados.html}</button>`:"";
 const sepUsers=()=>Object.keys(DB.users).filter(u=>DB.users[u].ativo!==false);
 
 /* preferências locais (sessão, aba, som); os dados ficam no servidor */
